@@ -23,7 +23,11 @@ def create_app():
     elif db_url.startswith("postgresql://"):
         db_url = db_url.replace("postgresql://", "postgresql+psycopg://", 1)
     app.config["SQLALCHEMY_DATABASE_URI"] = db_url
-    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "pool_recycle": 280}
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+        "connect_args": {"connect_timeout": 20} if db_url.startswith("postgresql") else {},
+    }
     # Di belakang proxy Vercel (HTTPS) supaya url_for & cookie secure benar
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -93,12 +97,38 @@ def create_app():
         }
 
     with app.app_context():
-        db.create_all()
-        seed.ensure_columns()
-        seed.seed_roles()  # peran saja; tidak ada admin default
-        if app.config["SEED_DEMO_DATA"]:
-            seed.seed_demo()
-        if os.getenv("SEED_DEMO_USERS", "false").lower() == "true":
-            seed.seed_demo_users()
+        _init_database(app)
 
     return app
+
+
+def _init_database(app):
+    """Buat tabel + seed. Pakai advisory lock Postgres agar beberapa instance
+    yang start bersamaan (Vercel) tidak berebut dan saling bikin error."""
+    from sqlalchemy import text
+    is_pg = db.engine.dialect.name == "postgresql"
+    conn = None
+    try:
+        if is_pg:
+            conn = db.engine.connect()
+            conn.execute(text("SELECT pg_advisory_lock(727001)"))
+        for attempt in range(3):
+            try:
+                db.create_all()
+                seed.ensure_columns()
+                seed.seed_roles()  # peran saja; tidak ada admin default
+                if app.config["SEED_DEMO_DATA"]:
+                    seed.seed_demo()
+                if os.getenv("SEED_DEMO_USERS", "false").lower() == "true":
+                    seed.seed_demo_users()
+                break
+            except Exception:
+                db.session.rollback()
+                if attempt == 2:
+                    raise
+    finally:
+        if conn is not None:
+            try:
+                conn.execute(text("SELECT pg_advisory_unlock(727001)"))
+            finally:
+                conn.close()
