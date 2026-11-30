@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from flask import Blueprint, render_template, redirect, url_for
+from flask import Blueprint, render_template, redirect, url_for, current_app
 from flask_login import login_required, current_user
 from sqlalchemy import func
 from app import db
@@ -11,6 +11,13 @@ from app.ui import wib, day_label
 main_bp = Blueprint("main", __name__)
 
 PAID = ("Dibayar", "Diproses", "Selesai")
+
+
+@main_bp.route("/favicon.ico")
+@main_bp.route("/favicon.png")
+def favicon():
+    # Browser selalu meminta /favicon.ico di root domain; arahkan ke file statis.
+    return current_app.send_static_file("favicon.ico")
 
 
 @main_bp.route("/")
