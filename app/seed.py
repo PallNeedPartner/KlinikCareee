@@ -284,3 +284,28 @@ def seed_demo():
         for i, a in enumerate(ARTICLES):
             db.session.add(Article(published_at=datetime.utcnow() - timedelta(days=i * 3), **a))
     db.session.commit()
+
+
+def seed_demo_users():
+    """Bikin akun demo (admin/dokter/pasien) bila belum ada. Aktif hanya jika SEED_DEMO_USERS=true.
+    Tidak mengubah password akun yang sudah ada."""
+    import secrets
+    from app.models import User, PatientProfile, DoctorProfile
+    demo = [
+        ("Administrator", "admin@klinik.com", "admin123", "admin"),
+        ("dr. Budi Santoso", "dokter@klinik.com", "dokter123", "dokter"),
+        ("Siti Pasien", "pasien@klinik.com", "pasien123", "pasien"),
+    ]
+    for name, email, pw, role_name in demo:
+        if User.query.filter_by(email=email).first():
+            continue
+        user = User(name=name, email=email, email_verified=True)
+        user.set_password(pw)
+        user.roles.append(Role.query.filter_by(name=role_name).first())
+        db.session.add(user)
+        db.session.flush()
+        if role_name == "dokter":
+            db.session.add(DoctorProfile(user_id=user.id, specialization="Dokter Umum", license_number="STR-0001"))
+        if role_name == "pasien":
+            db.session.add(PatientProfile(user_id=user.id, medical_record_no="KC-" + secrets.token_hex(4).upper()))
+    db.session.commit()

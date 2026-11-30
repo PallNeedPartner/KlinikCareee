@@ -98,5 +98,7 @@ def create_app():
         seed.seed_roles()  # peran saja; tidak ada admin default
         if app.config["SEED_DEMO_DATA"]:
             seed.seed_demo()
+        if os.getenv("SEED_DEMO_USERS", "false").lower() == "true":
+            seed.seed_demo_users()
 
     return app
