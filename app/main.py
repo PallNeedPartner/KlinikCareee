@@ -30,20 +30,20 @@ def index():
     featured = [m for m in meds if m.price > 0][:12]
     cats = [(c, e) for c, e in CATEGORIES if any(m.category == c for m in featured)]
     articles = Article.query.filter_by(is_published=True).order_by(Article.published_at.desc()).limit(4).all()
-    return render_template("public/index.html", banners=banners, featured=featured, cats=cats, articles=articles)
+    return render_template("home/index.html", banners=banners, featured=featured, cats=cats, articles=articles)
 
 
 @main_bp.route("/artikel")
 def articles():
     items = Article.query.filter_by(is_published=True).order_by(Article.published_at.desc()).all()
-    return render_template("public/articles.html", items=items)
+    return render_template("home/articles.html", items=items)
 
 
 @main_bp.route("/artikel/<slug>")
 def article(slug):
     a = Article.query.filter_by(slug=slug, is_published=True).first_or_404()
     more = Article.query.filter(Article.id != a.id, Article.is_published.is_(True)).order_by(Article.published_at.desc()).limit(3).all()
-    return render_template("public/article.html", a=a, more=more, paragraphs=[p.strip() for p in a.body.split("\n\n") if p.strip()])
+    return render_template("home/article.html", a=a, more=more, paragraphs=[p.strip() for p in a.body.split("\n\n") if p.strip()])
 
 
 @main_bp.route("/dashboard")
