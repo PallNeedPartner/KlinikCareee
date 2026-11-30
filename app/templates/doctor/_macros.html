@@ -1,0 +1,69 @@
+{# Tombol aksi alur keluhan untuk dokter (daftar & antrean) #}
+{% macro actions(a, back) %}
+{% set base = 'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition' %}
+<div class="flex flex-wrap items-center gap-2">
+  {% if a.status == 'Menunggu' %}
+  <form method="post" action="{{ url_for('doctor.consult_action', appt_id=a.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="Dipanggil"><input type="hidden" name="back" value="{{ back }}">
+    <button class="{{ base }} bg-teal text-white hover:bg-teal-700">{{ icon('check','w-3.5 h-3.5') }} Terima &amp; panggil</button></form>
+  {% elif a.status == 'Dipanggil' %}
+  <form method="post" action="{{ url_for('doctor.consult_action', appt_id=a.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="Diperiksa"><input type="hidden" name="back" value="{{ url_for('doctor.consult', appt_id=a.id) }}">
+    <button class="{{ base }} bg-indigo-600 text-white hover:bg-indigo-700">{{ icon('stethoscope','w-3.5 h-3.5') }} Mulai periksa</button></form>
+  {% elif a.status == 'Diperiksa' %}
+  <a href="{{ url_for('doctor.consult', appt_id=a.id) }}" class="{{ base }} bg-emerald-600 text-white hover:bg-emerald-700">{{ icon('edit','w-3.5 h-3.5') }} Isi hasil &amp; selesaikan</a>
+  {% endif %}
+
+  {% if a.status in ('Menunggu', 'Dipanggil') %}
+  <details data-dropdown class="relative">
+    <summary class="{{ base }} border border-rose-200 text-rose-600 hover:bg-rose-50">{{ icon('x','w-3.5 h-3.5') }} Tolak</summary>
+    <form method="post" action="{{ url_for('doctor.consult_action', appt_id=a.id) }}" class="absolute left-0 z-20 mt-2 w-72 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="Ditolak"><input type="hidden" name="back" value="{{ back }}">
+      <label class="block text-xs font-bold text-navy">Alasan penolakan (terlihat oleh pasien)
+        <textarea name="reason" required minlength="5" maxlength="500" rows="3" placeholder="Contoh: Keluhan perlu penanganan IGD, silakan segera ke rumah sakit."
+          class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"></textarea></label>
+      <button class="mt-3 w-full rounded-full bg-rose-600 py-2 text-xs font-bold text-white hover:bg-rose-700">Tolak keluhan</button>
+    </form>
+  </details>
+  {% endif %}
+
+  <a href="{{ url_for('doctor.consult', appt_id=a.id) }}" class="{{ base }} text-slate-600 hover:bg-slate-100">Detail {{ icon('arrow-up-right','w-3.5 h-3.5') }}</a>
+</div>
+{% endmacro %}
+
+{# Kartu pintasan gaya Halodoc: ikon + judul + subjudul + panah #}
+{% macro tile(href, ico, title, sub, tone='bg-teal/10 text-teal', badge=0) %}
+<a href="{{ href }}" class="group flex items-center gap-4 rounded-3xl border border-slate-100 bg-white p-4 soft-shadow transition hover:-translate-y-0.5 hover:shadow-lg">
+  <span class="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl {{ tone }}">{{ icon(ico,'w-5 h-5') }}
+    {% if badge %}<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ badge }}</span>{% endif %}</span>
+  <span class="min-w-0 flex-1"><span class="block font-bold text-navy">{{ title }}</span><span class="block truncate text-xs text-slate-500">{{ sub }}</span></span>
+  <span class="text-slate-400 transition group-hover:text-teal">{{ icon('arrow-up-right','w-4 h-4') }}</span>
+</a>
+{% endmacro %}
+
+{# Judul bagian dengan kata beraksen (gaya Halodoc) #}
+{% macro heading(before, accent, after='', sub='') %}
+<h2 class="text-xl font-extrabold text-navy">{{ before }} <span class="text-teal">{{ accent }}</span> {{ after }}</h2>
+{% if sub %}<p class="mt-1 text-sm text-slate-500">{{ sub }}</p>{% endif %}
+{% endmacro %}
+
+{# Kartu satu keluhan / antrean #}
+{% macro appt_card(a, back, qno, show_actions=True) %}
+<article class="rounded-3xl border border-slate-100 bg-white p-5 soft-shadow">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-navy text-sm font-extrabold text-white">{{ qno(a) }}</span>
+      <div class="min-w-0">
+        <a href="{{ url_for('doctor.patient_detail', patient_id=a.patient_id) }}" class="block truncate font-bold text-navy hover:text-teal">{{ a.patient.user.name }}</a>
+        <p class="text-xs text-slate-500">RM {{ a.patient.medical_record_no }} • {{ a.appointment_at.strftime('%d %b %Y, %H:%M') }}{% if not a.doctor_id %} • <span class="font-semibold text-amber-600">Belum ada dokter</span>{% endif %}</p>
+      </div>
+    </div>
+    {{ chip(a.status) }}
+  </div>
+  <p class="mt-3 rounded-2xl bg-slate-50 p-3 text-sm leading-6 text-slate-700"><span class="font-semibold text-navy">Keluhan:</span> {{ a.complaint or 'Tidak ada keluhan dicatat' }}</p>
+  {% if a.status == 'Ditolak' and a.rejection_reason %}
+  <p class="mt-2 rounded-2xl bg-rose-50 p-3 text-sm text-rose-800"><span class="font-semibold">Alasan ditolak:</span> {{ a.rejection_reason }}</p>
+  {% endif %}
+  {% if show_actions %}<div class="mt-4">{{ actions(a, back) }}</div>{% endif %}
+</article>
+{% endmacro %}

@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% set ep = request.endpoint or '' %}
+
+{% macro nav(endpoint, label, ico, active=False, badge=0) %}
+<a href="{{ url_for(endpoint) }}" title="{{ label }}" data-tip="{{ label }}"
+   {% if active %}aria-current="page"{% endif %}
+   class="nav-item relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition {{ 'bg-teal text-white shadow-sm' if active else 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+  {{ icon(ico,'w-[18px] h-[18px] shrink-0') }}
+  <span class="sb-label flex-1 truncate">{{ label }}</span>
+  {% if badge %}
+  <span class="sb-badge rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ badge }}</span>
+  {% endif %}
+</a>
+{% endmacro %}
+
+{% macro section(title, first=False) %}
+<p class="sb-label px-3 pb-2 {{ '' if first else 'pt-5' }} text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ title }}</p>
+<hr class="sb-rule my-3 border-white/10">
+{% endmacro %}
+
+{% block body %}
+<style>
+  /* ===== Sidebar bisa dibuka-tutup (semua role) ===== */
+  #sidebar{width:16rem;transition:transform .2s ease,width .2s ease}
+  #appShell{transition:padding-left .2s ease}
+  .sb-rule{display:none}
+  @media (min-width:1024px){
+    #appShell{padding-left:16rem}
+    html.sb-collapsed #appShell{padding-left:4.75rem}
+    html.sb-collapsed #sidebar{width:4.75rem;padding-left:.6rem;padding-right:.6rem}
+    html.sb-collapsed #sidebar .sb-label,
+    html.sb-collapsed #sidebar .sb-help,
+    html.sb-collapsed #sidebar .logout-label{display:none}
+    html.sb-collapsed #sidebar .sb-rule{display:block}
+    html.sb-collapsed #sidebar .nav-item,
+    html.sb-collapsed #sidebar .sb-logout,
+    html.sb-collapsed #sidebar .sb-brand{justify-content:center;padding-left:0;padding-right:0}
+    html.sb-collapsed #sidebar .sb-badge{position:absolute;top:1px;right:5px;padding:0 .35rem;font-size:9px;line-height:1rem}
+    html.sb-collapsed #sidebar .sb-collapse-btn svg{transform:rotate(180deg)}
+  }
+  @media (max-width:1023.98px){.sb-collapse-btn{display:none}}
+  @media (prefers-reduced-motion:reduce){ #sidebar,#appShell{transition:none} }
+</style>
+<script>
+  // Terapkan status tersimpan sebelum render agar tidak berkedip (hanya desktop).
+  try{ if(window.innerWidth>=1024 && localStorage.getItem('kc-sidebar')==='collapsed') document.documentElement.classList.add('sb-collapsed'); }catch(e){}
+</script>
+
+<div id="sidebarOverlay" data-sb-overlay class="fixed inset-0 z-40 hidden bg-navy/50 lg:hidden"></div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar" aria-label="Menu utama"
+       class="fixed inset-y-0 left-0 z-50 flex -translate-x-full flex-col overflow-y-auto overflow-x-hidden bg-navy p-4 text-white lg:translate-x-0">
+
+  <!-- LOGO + TOMBOL TUTUP -->
+  <div class="mb-6 flex items-center gap-1 pt-1">
+    <a href="{{ url_for('doctor.overview' if user_role == 'dokter' else 'main.dashboard') }}"
+       class="sb-brand flex min-w-0 flex-1 items-center gap-3 px-2" title="KlinikCare">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal">{{ icon('plus','w-5 h-5') }}</span>
+      <span class="sb-label min-w-0">
+        <span class="block text-lg font-extrabold leading-tight">KlinikCare</span>
+        <span class="block text-[11px] text-slate-400">SIM Klinik v2.4</span>
+      </span>
+    </a>
+    <button type="button" data-sb-toggle aria-label="Ciutkan sidebar"
+            class="sb-collapse-btn sb-label grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white">
+      {{ icon('chevron-left','w-4 h-4') }}
+    </button>
+  </div>
+
+  <!-- DASHBOARD -->
+  {{ section('Dashboard', True) }}
+  <div class="space-y-1">
+    {% if user_role == 'pasien' %}
+      {{ nav('patient.home', 'Portal Saya', 'user', ep == 'patient.home') }}
+    {% elif user_role == 'dokter' %}
+      {{ nav('doctor.overview', 'Overview', 'home', ep == 'doctor.overview') }}
+    {% else %}
+      {{ nav('main.dashboard', 'Overview', 'home', ep == 'main.dashboard') }}
+    {% endif %}
+    {% if user_role != 'dokter' %}
+      {{ nav('main.index', 'Beranda', 'sparkle', ep == 'main.index') }}
+      {{ nav('main.articles', 'Artikel Kesehatan', 'doc', ep in ('main.articles', 'main.article')) }}
+    {% endif %}
+  </div>
+
+  <!-- LAYANAN DOKTER (khusus role dokter) -->
+  {% if user_role == 'dokter' %}
+  {{ section('Layanan Dokter') }}
+  <div class="space-y-1">
+    {{ nav('doctor.queue', 'Antrean Konsultasi', 'queue', ep in ('doctor.queue', 'doctor.consult'), queue_waiting) }}
+    {{ nav('doctor.complaints', 'Keluhan Pasien', 'clipboard', ep == 'doctor.complaints') }}
+    {{ nav('doctor.patients', 'Riwayat Pasien', 'history', ep in ('doctor.patients', 'doctor.patient_detail')) }}
+  </div>
+  {% endif %}
+
+  <!-- LAYANAN OBAT (tidak tersedia untuk dokter) -->
+  {% if can_shop %}
+  {{ section('Layanan Obat') }}
+  <div class="space-y-1">
+    {{ nav('shop.catalog', 'Toko Obat', 'pill', ep in ('shop.catalog', 'shop.detail')) }}
+    {{ nav('shop.cart', 'Keranjang', 'cart', ep in ('shop.cart', 'shop.checkout'), cart_count) }}
+    {{ nav('shop.orders', 'Pesanan Saya', 'receipt', ep in ('shop.orders', 'shop.order_detail')) }}
+  </div>
+  {% endif %}
+
+  <!-- OPERASIONAL -->
+  {% if current_user.has_role('admin', 'kasir', 'perawat') %}
+  {{ section('Operasional') }}
+  <div class="space-y-1">
+    {% if current_user.has_role('admin', 'kasir') %}
+      {{ nav('admin.orders', 'Pesanan Obat', 'box', ep == 'admin.orders') }}
+    {% endif %}
+    {% if current_user.has_role('admin', 'perawat') %}
+      {{ nav('admin.medicines', 'Farmasi & Stok', 'pill', ep in ('admin.medicines', 'admin.medicine_edit')) }}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- SISTEM ADMIN -->
+  {% if current_user.has_role('admin') %}
+  {{ section('Sistem') }}
+  <div class="space-y-1">
+    {{ nav('admin.users', 'Pengguna & Role', 'shield', ep == 'admin.users') }}
+    {{ nav('admin.banners', 'Banner & Konten', 'image', ep in ('admin.banners', 'admin.banner_toggle', 'admin.banner_delete')) }}
+  </div>
+  {% endif %}
+
+  <!-- ASISTEN -->
+  {{ section('Asisten') }}
+  {{ nav('ai.page', 'AI Assistant', 'sparkle', ep == 'ai.page') }}
+
+  <!-- BANTUAN DAN LOGOUT -->
+  <div class="mt-auto pt-6">
+    <div class="sb-help rounded-2xl bg-white/5 p-4 text-center">
+      <span class="mx-auto grid h-9 w-9 place-items-center rounded-full bg-teal/90">{{ icon('phone','w-4 h-4') }}</span>
+      <p class="mt-2 text-sm font-bold">Butuh Bantuan?</p>
+      <p class="text-xs text-slate-400">Hubungi tim IT KlinikCare</p>
+      <p class="mt-1 text-sm font-bold">021-1234-5678</p>
+    </div>
+    {% set logout_cls = 'sb-logout mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-sm font-semibold text-rose-300 hover:bg-rose-500/10' %}
+    {% include "partials/logout.html" %}
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<div id="appShell">
+
+  <!-- TOPBAR -->
+  <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-100 bg-white/90 px-4 backdrop-blur sm:px-6">
+
+    <!-- BUKA / TUTUP SIDEBAR (semua ukuran layar) -->
+    <button type="button" data-sb-toggle aria-controls="sidebar" aria-expanded="false"
+            class="grid h-10 w-10 place-items-center rounded-xl text-navy hover:bg-slate-100"
+            aria-label="Buka/tutup sidebar" title="Buka/tutup sidebar">
+      {{ icon('panel','w-5 h-5') }}
+    </button>
+
+    <!-- SEARCH -->
+    {% if can_shop %}
+    <form action="{{ url_for('shop.catalog') }}" class="hidden max-w-md flex-1 sm:block" role="search">
+      <label class="relative block">
+        <span class="sr-only">Cari obat</span>
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{{ icon('search','w-4 h-4') }}</span>
+        <input name="q" placeholder="Cari obat di toko..."
+               class="w-full rounded-full border-0 bg-slate-100 py-2.5 pl-9 pr-4 text-sm outline-none ring-teal/40 focus:ring-2">
+      </label>
+    </form>
+    {% else %}
+    <form action="{{ url_for('doctor.patients') }}" class="hidden max-w-md flex-1 sm:block" role="search">
+      <label class="relative block">
+        <span class="sr-only">Cari pasien</span>
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{{ icon('search','w-4 h-4') }}</span>
+        <input name="q" placeholder="Cari pasien atau No. RM..."
+               class="w-full rounded-full border-0 bg-slate-100 py-2.5 pl-9 pr-4 text-sm outline-none ring-teal/40 focus:ring-2">
+      </label>
+    </form>
+    {% endif %}
+
+    <!-- TOPBAR RIGHT -->
+    <div class="ml-auto flex items-center gap-2 sm:gap-3">
+
+      <!-- DATE -->
+      <span class="hidden items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 md:flex">
+        {{ icon('calendar','w-4 h-4 text-teal') }}
+        {{ today_label }}
+      </span>
+
+      {% if can_shop %}
+      <!-- CART -->
+      <a href="{{ url_for('shop.cart') }}"
+         class="relative grid h-10 w-10 place-items-center rounded-full text-navy hover:bg-slate-100"
+         aria-label="Keranjang">
+
+        {{ icon('cart','w-5 h-5') }}
+
+        {% if cart_count %}
+        <span class="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+          {{ cart_count }}
+        </span>
+        {% endif %}
+      </a>
+      {% endif %}
+
+      <!-- PROFILE DROPDOWN -->
+      <details data-dropdown class="relative">
+
+        <summary class="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100 cursor-pointer">
+
+          <span class="grid h-9 w-9 place-items-center rounded-full bg-navy text-sm font-bold text-white">
+            {{ current_user.name[:1]|upper }}
+          </span>
+
+          <span class="hidden text-left leading-tight sm:block">
+            <span class="block max-w-[9rem] truncate text-sm font-bold text-navy">
+              {{ current_user.name }}
+            </span>
+
+            <span class="block text-[11px] text-slate-500">
+              {{ role_labels.get(user_role, user_role|title) }}
+            </span>
+          </span>
+
+          {{ icon('chevron-down','w-4 h-4 text-slate-400') }}
+        </summary>
+
+        <div class="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl">
+
+          <div class="border-b border-slate-100 px-3 pb-3 pt-2">
+            <p class="truncate text-sm font-bold text-navy">
+              {{ current_user.name }}
+            </p>
+
+            <p class="truncate text-xs text-slate-500">
+              {{ current_user.email }}
+            </p>
+          </div>
+
+          {% if can_shop %}
+          <a href="{{ url_for('main.index') }}"
+             class="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            {{ icon('home','w-4 h-4') }}
+            Beranda
+          </a>
+
+          <a href="{{ url_for('shop.orders') }}"
+             class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            {{ icon('receipt','w-4 h-4') }}
+            Pesanan saya
+          </a>
+          {% else %}
+          <a href="{{ url_for('doctor.queue') }}"
+             class="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            {{ icon('queue','w-4 h-4') }}
+            Antrean Konsultasi
+          </a>
+
+          <a href="{{ url_for('doctor.patients') }}"
+             class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            {{ icon('history','w-4 h-4') }}
+            Riwayat Pasien
+          </a>
+          {% endif %}
+
+          <div class="mt-1 border-t border-slate-100 pt-1">
+            {% set logout_cls = 'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50' %}
+            {% include "partials/logout.html" %}
+          </div>
+
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <!-- PAGE CONTENT -->
+  <main>
+    {% block main_wrap %}
+    <div class="mx-auto max-w-[1400px] p-4 sm:p-6">
+      {% block main %}{% endblock %}
+    </div>
+    {% endblock %}
+  </main>
+
+</div>
+{% endblock %}

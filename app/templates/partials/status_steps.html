@@ -1,0 +1,24 @@
+{# Pelacak status keluhan: Menunggu -> Dipanggil -> Diperiksa -> Selesai (atau Ditolak) #}
+{% macro steps(a) %}
+{% set flow = ['Menunggu', 'Dipanggil', 'Diperiksa', 'Selesai'] %}
+{% set idx = flow.index(a.status) if a.status in flow else -1 %}
+{% if a.status == 'Ditolak' %}
+<div class="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-800">
+  <p class="flex items-center gap-2 font-bold">{{ icon('alert','w-4 h-4') }} Keluhan ditolak</p>
+  <p class="mt-1 leading-6">{{ a.rejection_reason or 'Tidak ada alasan yang dicantumkan.' }}</p>
+  <p class="mt-2 text-xs text-rose-600/80">Anda dapat mengajukan keluhan baru atau menghubungi klinik bila ada pertanyaan.</p>
+</div>
+{% else %}
+<ol class="flex items-start" aria-label="Tahapan keluhan">
+  {% for st in flow %}
+  <li class="flex flex-1 flex-col items-center text-center {{ '' if loop.last else 'relative' }}">
+    {% if not loop.last %}<span class="absolute left-1/2 top-3.5 h-0.5 w-full {{ 'bg-teal' if loop.index0 < idx else 'bg-slate-200' }}" aria-hidden="true"></span>{% endif %}
+    <span class="relative grid h-7 w-7 place-items-center rounded-full text-xs font-bold ring-4 ring-white {{ 'bg-teal text-white' if loop.index0 <= idx else 'bg-slate-100 text-slate-400' }}">
+      {% if loop.index0 < idx or a.status == 'Selesai' %}{{ icon('check','w-3.5 h-3.5') }}{% else %}{{ loop.index }}{% endif %}
+    </span>
+    <span class="mt-1.5 text-[11px] font-semibold {{ 'text-navy' if loop.index0 <= idx else 'text-slate-400' }}">{{ st }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+{% endmacro %}

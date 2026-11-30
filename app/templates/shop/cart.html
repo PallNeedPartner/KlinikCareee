@@ -1,0 +1,41 @@
+{% extends shell %}{% block title %}Keranjang — KlinikCare{% endblock %}
+{% block main %}
+<h1 class="text-3xl font-extrabold text-navy">Keranjang Belanja 🛒</h1>
+{% if not lines %}
+<div class="mt-8 rounded-3xl border border-dashed border-slate-200 bg-white p-14 text-center"><p class="text-5xl">🛒</p><p class="mt-3 text-lg font-bold text-navy">Keranjang masih kosong</p><p class="text-sm text-slate-500">Yuk, cari obat atau vitamin yang kamu butuhkan.</p><a href="{{ url_for('shop.catalog') }}" class="mt-5 inline-block rounded-full bg-teal px-6 py-3 text-sm font-semibold text-white">Jelajahi Toko Obat</a></div>
+{% else %}
+<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+  <div class="space-y-3">
+    {% for l in lines %}{% set m = l.m %}
+    <div class="flex gap-4 rounded-3xl border bg-white p-4 {{ 'border-slate-100' if l.ok else 'border-rose-200' }}">
+      <a href="{{ url_for('shop.detail', med_id=m.id) }}" class="w-24 shrink-0 sm:w-28">{{ med_art(m,'h-24 sm:h-28','text-4xl') }}</a>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <a href="{{ url_for('shop.detail', med_id=m.id) }}" class="font-bold text-navy hover:text-teal">{{ m.name }}</a>
+        <p class="text-xs text-slate-500">{{ m.packaging or m.unit }} • {{ m.price|rupiah }}</p>
+        {% if not l.ok %}<p class="mt-1 text-xs font-semibold text-rose-600">{% if m.requires_prescription %}Perlu resep dokter{% else %}Stok tersisa {{ m.stock }} — kurangi jumlah atau hapus{% endif %}</p>{% endif %}
+        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+          <form method="post" action="{{ url_for('shop.cart_update', med_id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div data-qty data-autosubmit class="flex items-center rounded-full border border-slate-200">
+              <button type="button" data-step="-1" class="grid h-9 w-9 place-items-center" aria-label="Kurangi">{{ icon('minus','w-4 h-4') }}</button>
+              <input name="qty" type="number" min="1" max="{{ max_qty }}" value="{{ l.qty }}" onchange="this.form.submit()" class="w-9 border-0 bg-transparent text-center text-sm font-bold outline-none [appearance:textfield]" aria-label="Jumlah">
+              <button type="button" data-step="1" class="grid h-9 w-9 place-items-center" aria-label="Tambah">{{ icon('plus','w-4 h-4') }}</button></div></form>
+          <p class="font-extrabold text-navy">{{ l.total|rupiah }}</p>
+          <form method="post" action="{{ url_for('shop.cart_remove', med_id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="grid h-9 w-9 place-items-center rounded-full text-rose-500 hover:bg-rose-50" aria-label="Hapus {{ m.name }}">{{ icon('trash','w-4 h-4') }}</button></form>
+        </div></div></div>
+    {% endfor %}
+  </div>
+  <aside class="h-fit rounded-3xl border border-slate-100 bg-white p-6 soft-shadow lg:sticky lg:top-24">
+    <h2 class="font-bold text-navy">Ringkasan</h2>
+    <dl class="mt-4 space-y-3 text-sm"><div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd class="font-semibold">{{ subtotal|rupiah }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Ongkir</dt><dd class="text-slate-500">dihitung saat checkout</dd></div></dl>
+    <p class="mt-3 rounded-xl bg-teal/5 p-3 text-xs text-teal">Gratis ongkir pengantaran untuk belanja ≥ {{ free_min|rupiah }}. Ambil di klinik selalu gratis.</p>
+    <div class="mt-5 flex justify-between border-t border-slate-100 pt-4"><span class="font-bold">Total</span><span class="text-xl font-extrabold text-navy">{{ subtotal|rupiah }}</span></div>
+    {% if can_checkout %}
+      {% if current_user.is_authenticated %}<a href="{{ url_for('shop.checkout') }}" class="mt-5 block rounded-full bg-teal py-3 text-center font-bold text-white hover:bg-teal-700">Lanjut ke Checkout</a>
+      {% else %}<a href="{{ url_for('auth.login', next=url_for('shop.checkout')) }}" class="mt-5 block rounded-full bg-teal py-3 text-center font-bold text-white hover:bg-teal-700">Masuk untuk Checkout</a>{% endif %}
+    {% else %}<button disabled class="mt-5 block w-full cursor-not-allowed rounded-full bg-slate-200 py-3 font-bold text-slate-500">Perbaiki item bermasalah</button>{% endif %}
+    <a href="{{ url_for('shop.catalog') }}" class="mt-3 block text-center text-sm font-semibold text-slate-500 hover:text-teal">← Lanjut belanja</a>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

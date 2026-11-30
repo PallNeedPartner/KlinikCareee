@@ -1,0 +1,45 @@
+{% extends "layouts/staff.html" %}{% block title %}Overview Dokter — KlinikCare{% endblock %}
+{% from 'doctor/_macros.html' import tile, heading, appt_card %}
+{% block main %}
+<p class="text-xs text-slate-500">KlinikCare / Dokter / Overview</p>
+<h1 class="mt-1 text-3xl font-extrabold text-navy">Selamat datang, <span class="text-teal">{{ current_user.name.split(' ')[0] }}</span> 👋</h1>
+<p class="mt-1 text-sm text-slate-500">Fokus hari ini: antrean konsultasi, keluhan pasien, dan riwayat pasien Anda.</p>
+
+<section class="mt-6">
+  {{ heading('Layanan', 'Dokter', '', 'Akses cepat ke seluruh pekerjaan klinis Anda') }}
+  <div class="mt-4 grid gap-4 md:grid-cols-3">
+    {{ tile(url_for('doctor.queue'), 'queue', 'Antrean Konsultasi', stats.waiting ~ ' pasien menunggu', 'bg-sky-100 text-sky-600', stats.waiting) }}
+    {{ tile(url_for('doctor.complaints'), 'clipboard', 'Keluhan Pasien', 'Terima, tolak, dan selesaikan', 'bg-amber-100 text-amber-600') }}
+    {{ tile(url_for('doctor.patients'), 'history', 'Riwayat Pasien', stats.patients ~ ' pasien dengan rekam medis', 'bg-violet-100 text-violet-600') }}
+  </div>
+</section>
+
+<div class="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+  {% for label,value,sub,ico,bg,fg in [
+    ('Menunggu', stats.waiting, 'Perlu konfirmasi', 'clock','bg-amber-50','text-amber-600'),
+    ('Sedang Diproses', stats.processing, 'Dipanggil / diperiksa', 'stethoscope','bg-indigo-50','text-indigo-600'),
+    ('Selesai Hari Ini', stats.done_today, 'Konsultasi tuntas', 'check','bg-emerald-50','text-emerald-600'),
+    ('Ditolak', stats.rejected, 'Total keluhan ditolak', 'x','bg-rose-50','text-rose-600')] %}
+  <div class="rounded-3xl border border-slate-100 bg-white p-5 soft-shadow">
+    <div class="flex items-center gap-3"><span class="grid h-11 w-11 place-items-center rounded-2xl {{ bg }} {{ fg }}">{{ icon(ico,'w-5 h-5') }}</span><div><p class="text-xs font-semibold text-slate-500">{{ label }}</p><p class="text-[11px] text-slate-400">{{ sub }}</p></div></div>
+    <p class="mt-4 text-3xl font-extrabold text-navy">{{ value }}</p></div>
+  {% endfor %}
+</div>
+
+<div class="mt-8 grid gap-6 xl:grid-cols-2">
+  <section>
+    <div class="flex items-end justify-between">{{ heading('Antrean', 'Berikutnya') }}<a href="{{ url_for('doctor.queue') }}" class="text-xs font-bold text-teal">Lihat semua →</a></div>
+    <div class="mt-4 space-y-4">
+      {% for a in queue %}{{ appt_card(a, url_for('doctor.overview'), qno) }}
+      {% else %}<div class="rounded-3xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-400"><p class="text-3xl">☕</p>Tidak ada antrean aktif.</div>{% endfor %}
+    </div>
+  </section>
+  <section>
+    <div class="flex items-end justify-between">{{ heading('Keluhan', 'Terbaru') }}<a href="{{ url_for('doctor.complaints') }}" class="text-xs font-bold text-teal">Lihat semua →</a></div>
+    <div class="mt-4 space-y-4">
+      {% for a in latest %}{{ appt_card(a, url_for('doctor.overview'), qno, False) }}
+      {% else %}<div class="rounded-3xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-400">Belum ada keluhan masuk.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

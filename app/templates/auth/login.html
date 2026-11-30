@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Masuk — KlinikCare{% endblock %}{% block content %}
+<div class="grid min-h-screen lg:grid-cols-2">
+  <div class="relative hidden overflow-hidden bg-gradient-to-br from-navy to-teal p-12 text-white lg:flex lg:flex-col lg:justify-between">
+    <span class="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/10"></span><span class="absolute -bottom-24 -left-10 h-72 w-72 rounded-full bg-white/10"></span>
+    <a href="/" class="relative flex items-center gap-2 text-2xl font-extrabold"><span class="grid h-10 w-10 place-items-center rounded-xl bg-white/20">{{ icon('plus','w-5 h-5') }}</span>KlinikCare</a>
+    <div class="relative"><p class="text-sm font-bold tracking-widest text-teal-200">SEHAT BERSAMA, LEBIH BAIK</p><h1 class="mt-4 text-5xl font-extrabold leading-tight">Kelola kesehatan dan layanan klinik dengan mudah.</h1><p class="mt-5 max-w-md text-white/80">Satu akun untuk toko obat, kunjungan klinik, dan informasi kesehatan.</p>
+      <div class="mt-8 flex gap-3 text-4xl"><span class="floaty">💊</span><span class="floaty" style="animation-delay:.6s">🩺</span><span class="floaty" style="animation-delay:1.2s">🍊</span></div></div>
+    <p class="relative text-sm text-white/60">KlinikCare Management System</p></div>
+  <div class="flex items-center justify-center p-6">
+    <form method="post" class="w-full max-w-md"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <a href="/" class="flex items-center gap-2 text-xl font-extrabold text-navy lg:hidden"><span class="grid h-9 w-9 place-items-center rounded-xl bg-teal text-white">{{ icon('plus','w-5 h-5') }}</span>KlinikCare</a>
+      <h2 class="mt-8 text-3xl font-extrabold text-navy lg:mt-0">Selamat datang 👋</h2><p class="mt-2 text-slate-500">Masuk ke akun KlinikCare kamu.</p>
+      <label class="mt-8 block text-sm font-semibold">Email<input name="email" type="email" required autocomplete="email" class="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-teal focus:ring-2 focus:ring-teal/20" placeholder="nama@email.com"></label>
+      <label class="mt-5 block text-sm font-semibold">Password<input name="password" type="password" required autocomplete="current-password" class="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-teal focus:ring-2 focus:ring-teal/20" placeholder="Password"></label>
+      <button class="mt-6 w-full rounded-full bg-teal py-3.5 font-bold text-white shadow-sm hover:bg-teal-700">Masuk</button>
+      <p class="mt-6 text-center text-sm text-slate-500">Belum punya akun? <a class="font-bold text-teal" href="{{ url_for('auth.signup') }}">Daftar sebagai pasien</a></p>
+      <p class="mt-3 text-center text-sm"><a class="font-semibold text-slate-500 hover:text-teal" href="{{ url_for('shop.catalog') }}">Lihat toko obat tanpa login →</a></p>
+    </form></div></div>
+{% endblock %}

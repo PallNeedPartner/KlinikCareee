@@ -1,0 +1,111 @@
+{% extends shell %}{% block title %}KlinikCare — Sehat bersama, lebih baik{% endblock %}
+{% block main_wrap %}
+
+{# ============ HERO CAROUSEL ============ #}
+<section class="mx-auto max-w-7xl px-5 pt-6">
+  <div data-carou sel data-interval="5500" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Info kesehatan dan promo"
+       class="relative h-[430px] overflow-hidden rounded-[2rem] shadow-[0_20px_60px_rgba(15,39,71,.18)] sm:h-[400px] lg:h-[440px]">
+    {% for b in banners %}
+    <div data-slide class="slide absolute inset-0 text-white {{ 'is-active' if loop.first }}" aria-hidden="{{ 'false' if loop.first else 'true' }}"
+         style="background:linear-gradient(120deg,{{ safe_color(b.color_from) }},{{ safe_color(b.color_to,'#0F2747') }})">
+      <span class="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10"></span>
+      <span class="absolute -bottom-32 left-1/3 h-80 w-80 rounded-full bg-white/10"></span>
+      <div class="relative grid h-full items-center gap-6 px-7 pb-16 pt-8 sm:px-12 lg:grid-cols-[1.25fr_1fr] lg:px-16">
+        <div>
+          {% if b.tag %}<span class="inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-xs font-bold backdrop-blur"><span class="h-1.5 w-1.5 rounded-full bg-white"></span>{{ b.tag }}</span>{% endif %}
+          <h2 class="mt-4 max-w-xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-[2.8rem]">{{ b.title }}</h2>
+          {% if b.subtitle %}<p class="mt-4 max-w-lg text-sm leading-6 text-white/90 sm:text-base sm:leading-7">{{ b.subtitle }}</p>{% endif %}
+          {% if b.cta_text and b.cta_url %}<a href="{{ b.cta_url }}" class="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold shadow-lg transition hover:scale-[1.03]" style="color:{{ safe_color(b.color_from) }}">{{ b.cta_text }} {{ icon('arrow-up-right','w-4 h-4') }}</a>{% endif %}
+        </div>
+        <div class="relative hidden place-items-center lg:grid">
+          <div class="floaty grid h-64 w-64 place-items-center rounded-full bg-white/15 text-[8rem] shadow-2xl backdrop-blur">{{ b.emoji }}</div>
+          <span class="absolute left-2 top-6 rounded-2xl bg-white px-4 py-2 text-xs font-bold text-navy shadow-lg">{{ icon('heart','w-4 h-4 inline text-rose-500') }} Sehat itu mudah</span>
+          <span class="absolute bottom-8 right-0 rounded-2xl bg-white px-4 py-2 text-xs font-bold text-navy shadow-lg">{{ icon('shield','w-4 h-4 inline text-teal') }} Info terpercaya</span>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="grid h-full place-items-center bg-gradient-to-br from-teal to-navy text-center text-white"><div><h2 class="text-3xl font-extrabold">Sehat bersama, lebih baik.</h2><p class="mt-2 text-white/80">Admin dapat menambahkan banner dari menu Banner & Konten.</p></div></div>
+    {% endfor %}
+    {% if banners|length > 1 %}
+    <div class="absolute bottom-6 left-7 flex items-center gap-2 sm:left-12 lg:left-16">{% for b in banners %}<button type="button" data-dot class="dot {{ 'is-active' if loop.first }}" aria-label="Slide {{ loop.index }}"></button>{% endfor %}</div>
+    <div class="absolute bottom-4 right-5 flex gap-2 sm:right-8">
+      <button type="button" data-prev class="grid h-10 w-10 place-items-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/35" aria-label="Sebelumnya">{{ icon('chevron-left','w-5 h-5') }}</button>
+      <button type="button" data-next class="grid h-10 w-10 place-items-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/35" aria-label="Berikutnya">{{ icon('chevron-right','w-5 h-5') }}</button></div>
+    {% endif %}
+  </div>
+</section>
+
+{# ============ SOLUSI ============ #}
+<section class="mx-auto max-w-7xl px-5 pt-14">
+  <h2 class="text-2xl font-extrabold text-navy sm:text-3xl">Berbagai Solusi <span class="text-teal">Kesehatan</span> di Tanganmu</h2>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for ico,color,title,desc,href in [
+      ('pill','bg-sky-100 text-sky-600','Toko Obat','Obat & vitamin dengan info lengkap',url_for('shop.catalog')),
+      ('calendar','bg-rose-100 text-rose-600','Kunjungan Klinik' if user_role in (None,'pasien') else 'Dashboard Klinik','Ajukan jadwal lewat portal pasien' if user_role in (None,'pasien') else 'Kelola operasional klinik',url_for('patient.home') if user_role in (None,'pasien') else url_for('main.dashboard')),
+      ('sparkle','bg-amber-100 text-amber-600','AI Assistant','Tanya info kesehatan umum kapan saja',url_for('ai.page')),
+      ('doc','bg-emerald-100 text-emerald-600','Artikel Kesehatan','Edukasi dan tips sehat terkini',url_for('main.articles')),
+      ('receipt','bg-violet-100 text-violet-600','Pesanan Saya','Pantau status & pembayaran pesanan',url_for('shop.orders')),
+      ('activity','bg-teal/10 text-teal','Cek BMI','Hitung indeks massa tubuhmu','#cek-bmi')] %}
+    <a href="{{ href }}" class="group flex items-center gap-4 rounded-3xl border border-slate-100 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
+      <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl {{ color }}">{{ icon(ico,'w-6 h-6') }}</span>
+      <span class="min-w-0 flex-1"><span class="block font-bold text-navy">{{ title }}</span><span class="block text-xs text-slate-500">{{ desc }}</span></span>
+      <span class="text-slate-400 transition group-hover:text-teal">{{ icon('arrow-up-right','w-5 h-5') }}</span></a>{% endfor %}
+  </div>
+</section>
+
+{# ============ OBAT ============ #}
+<section class="mx-auto max-w-7xl px-5 pt-16">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div><h2 class="text-2xl font-extrabold text-navy sm:text-3xl">Obat & Suplemen <span class="text-teal">Kesehatan</span> 💊</h2><p class="mt-1 text-sm text-slate-500">Klik produk untuk melihat indikasi, aturan pakai, dan peringatan.</p></div>
+    <a href="{{ url_for('shop.catalog') }}" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-navy hover:bg-slate-50">Lihat semua produk {{ icon('arrow-up-right','w-4 h-4') }}</a></div>
+  <div class="no-scrollbar -mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1">
+    <button type="button" data-filter="" class="shrink-0 rounded-full bg-teal px-4 py-2 text-sm font-semibold text-white">Semua</button>
+    {% for c,e in cats %}<button type="button" data-filter="{{ c }}" class="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600">{{ e }} {{ c }}</button>{% endfor %}</div>
+  <div id="productGrid" class="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{% for m in featured %}{% include "partials/product_card.html" %}{% endfor %}</div>
+</section>
+
+{# ============ KENAPA ============ #}
+<section class="mx-auto max-w-7xl px-5 pt-16">
+  <div class="grid gap-8 overflow-hidden rounded-[2rem] bg-white p-8 soft-shadow md:grid-cols-[1.1fr_1fr] md:p-12">
+    <div><h2 class="text-2xl font-extrabold text-navy sm:text-3xl">Layanan klinik yang <span class="text-teal">lebih terhubung</span></h2>
+      <p class="mt-3 text-slate-500">Dari informasi obat sampai pendaftaran kunjungan, semuanya ada dalam satu akun KlinikCare.</p>
+      <ul class="mt-6 space-y-3 text-sm font-semibold text-navy">{% for t in ['Informasi obat lengkap sebelum membeli','Pembayaran mudah: QRIS, Virtual Account, e-wallet','Ambil di klinik atau diantar ke rumah','Obat resep hanya dengan resep dokter'] %}<li class="flex items-center gap-3"><span class="grid h-6 w-6 place-items-center rounded-full bg-teal text-white">{{ icon('check','w-3.5 h-3.5') }}</span>{{ t }}</li>{% endfor %}</ul>
+      <div class="mt-7 flex flex-wrap gap-3">{% if current_user.is_authenticated %}<a href="{{ url_for('main.dashboard') }}" class="rounded-full bg-teal px-6 py-3 text-sm font-bold text-white hover:bg-teal-700">Buka akun saya</a>{% else %}<a href="{{ url_for('auth.signup') }}" class="rounded-full bg-teal px-6 py-3 text-sm font-bold text-white hover:bg-teal-700">Buat akun pasien</a><a href="{{ url_for('auth.login') }}" class="rounded-full border border-slate-200 px-6 py-3 text-sm font-bold text-navy hover:bg-slate-50">Masuk</a>{% endif %}</div></div>
+    <div class="grid grid-cols-2 gap-3 self-center">{% for e,t,c in [('🩺','Kunjungan','bg-rose-50'),('💊','Obat','bg-sky-50'),('📰','Artikel','bg-emerald-50'),('✨','AI','bg-amber-50')] %}<div class="grid aspect-square place-items-center rounded-3xl {{ c }}"><div class="text-center"><p class="text-5xl">{{ e }}</p><p class="mt-2 text-sm font-bold text-navy">{{ t }}</p></div></div>{% endfor %}</div>
+  </div>
+</section>
+
+{# ============ ARTIKEL ============ #}
+<section class="mx-auto max-w-7xl px-5 pt-16">
+  <div class="flex flex-wrap items-end justify-between gap-3"><h2 class="text-2xl font-extrabold text-navy sm:text-3xl">Artikel <span class="text-teal">Kesehatan</span> Terkini</h2>
+    <a href="{{ url_for('main.articles') }}" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-navy hover:bg-slate-50">Lihat semua artikel {{ icon('arrow-up-right','w-4 h-4') }}</a></div>
+  <div class="mt-6 grid gap-4 md:grid-cols-2">{% for a in articles %}
+    <a href="{{ url_for('main.article', slug=a.slug) }}" class="group flex gap-4 rounded-3xl border border-slate-100 bg-white p-4 transition hover:shadow-lg">
+      <div class="w-32 shrink-0 sm:w-40">{{ med_art(a,'h-full min-h-[8rem]','text-5xl') }}</div>
+      <div class="min-w-0 py-1"><p class="text-xs font-semibold text-slate-400"><span class="text-teal">{{ a.category }}</span> • {{ a.published_at|tanggal }}</p>
+        <h3 class="mt-1 font-bold leading-snug text-navy group-hover:text-teal">{{ a.title }}</h3><p class="mt-2 line-clamp-2 text-sm text-slate-500">{{ a.summary }}</p>
+        <span class="mt-3 inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-navy">Baca Selengkapnya {{ icon('arrow-up-right','w-3 h-3') }}</span></div></a>{% endfor %}</div>
+</section>
+
+{# ============ BMI ============ #}
+<section id="cek-bmi" class="mx-auto max-w-7xl scroll-mt-24 px-5 pt-16">
+  <div class="grid gap-8 rounded-[2rem] bg-gradient-to-br from-teal to-navy p-8 text-white md:grid-cols-2 md:p-12">
+    <div><h2 class="text-2xl font-extrabold sm:text-3xl">Cek Kesehatan Mandiri</h2><p class="mt-3 text-white/80">Hitung indeks massa tubuh (BMI) untuk gambaran awal berat badanmu. Hasil ini hanya acuan umum, bukan diagnosis.</p></div>
+    <form id="bmiForm" class="rounded-3xl bg-white p-6 text-navy">
+      <div class="grid grid-cols-2 gap-3"><label class="text-sm font-semibold">Tinggi (cm)<input id="bmiH" type="number" min="50" max="250" required class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-teal" placeholder="165"></label>
+        <label class="text-sm font-semibold">Berat (kg)<input id="bmiW" type="number" min="10" max="300" step="0.1" required class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-teal" placeholder="60"></label></div>
+      <button class="mt-4 w-full rounded-full bg-teal py-3 text-sm font-bold text-white hover:bg-teal-700">Hitung BMI</button>
+      <div id="bmiOut" class="mt-4 hidden rounded-2xl bg-slate-50 p-4 text-center" aria-live="polite"><p class="text-xs text-slate-500">BMI kamu</p><p id="bmiVal" class="text-4xl font-extrabold"></p><p id="bmiCat" class="mt-1 text-sm font-bold"></p></div>
+    </form>
+  </div>
+</section>
+<div class="h-4"></div>
+<script>
+document.getElementById('bmiForm').addEventListener('submit',function(e){e.preventDefault();
+  var h=parseFloat(document.getElementById('bmiH').value)/100,w=parseFloat(document.getElementById('bmiW').value);if(!h||!w)return;
+  var b=w/(h*h),c=b<18.5?['Berat badan kurang','#0EA5E9']:b<25?['Berat badan normal','#059669']:b<30?['Berat badan berlebih','#D97706']:['Obesitas','#E11D48'];
+  document.getElementById('bmiOut').classList.remove('hidden');var v=document.getElementById('bmiVal');v.textContent=b.toFixed(1);v.style.color=c[1];
+  var t=document.getElementById('bmiCat');t.textContent=c[0];t.style.color=c[1];});
+</script>
+{% endblock %}

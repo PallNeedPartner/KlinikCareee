@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2724%22 fill=%22%230D9488%22/><path d=%22M42 22h16v20h20v16H58v20H42V58H22V42h20z%22 fill=%22white%22/></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['"Plus Jakarta Sans"','Inter','system-ui','sans-serif']},colors:{navy:{DEFAULT:'#0F2747',700:'#16335a',800:'#0b1f3a'},teal:{DEFAULT:'#0D9488'}}}}}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    .soft-shadow{box-shadow:0 8px 30px rgba(15,39,71,.06)}
+    summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
+    .no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}
+    /* Carousel */
+    .slide{opacity:0;visibility:hidden;transition:opacity .7s ease,visibility .7s}
+    .slide.is-active{opacity:1;visibility:visible}
+    .dot{height:8px;width:8px;border-radius:9999px;background:rgba(255,255,255,.5);transition:all .3s}
+    .dot.is-active{width:28px;background:#fff}
+    @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    .floaty{animation:floaty 5s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){.floaty{animation:none}.slide{transition:none}}
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-[#F6F8FB] text-slate-800 min-h-screen">
+  {% with messages=get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="fixed top-4 right-4 z-[60] space-y-2 w-[calc(100%-2rem)] max-w-sm">{% for category,message in messages %}
+      <div data-dismiss data-autohide class="cursor-pointer rounded-2xl px-4 py-3 shadow-lg text-sm font-medium flex gap-2 items-start border {{ 'bg-emerald-50 text-emerald-800 border-emerald-100' if category=='success' else 'bg-rose-50 text-rose-800 border-rose-100' }}">
+        <span class="mt-0.5">{{ icon('check' if category=='success' else 'alert', 'w-4 h-4') }}</span><span>{{ message }}</span></div>
+    {% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block body %}{% block content %}{% endblock %}{% endblock %}
+  <script src="{{ url_for('static',filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body></html>

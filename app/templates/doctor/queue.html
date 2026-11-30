@@ -1,0 +1,21 @@
+{% extends "layouts/staff.html" %}{% block title %}Antrean Konsultasi — KlinikCare{% endblock %}
+{% from 'doctor/_macros.html' import heading, appt_card %}
+{% block main %}
+<p class="text-xs text-slate-500">KlinikCare / Dokter / Antrean</p>
+<div class="mt-1 flex flex-wrap items-end justify-between gap-3">
+  <div><h1 class="text-3xl font-extrabold text-navy">Antrean <span class="text-teal">Konsultasi</span></h1>
+    <p class="mt-1 text-sm text-slate-500">{{ total }} pasien aktif • diurutkan berdasarkan jadwal</p></div>
+  <a href="{{ url_for('doctor.complaints') }}" class="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-navy hover:bg-slate-50">Semua keluhan →</a>
+</div>
+
+{% set meta = [('Diperiksa','Sedang diperiksa','bg-indigo-500'),('Dipanggil','Sudah dipanggil','bg-sky-500'),('Menunggu','Menunggu konfirmasi','bg-amber-500')] %}
+{% for key,label,dot in meta %}
+<section class="mt-8">
+  <h2 class="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-slate-500"><span class="h-2.5 w-2.5 rounded-full {{ dot }}"></span>{{ label }} <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{{ groups[key]|length }}</span></h2>
+  <div class="mt-3 grid gap-4 xl:grid-cols-2">
+    {% for a in groups[key] %}{{ appt_card(a, url_for('doctor.queue'), qno) }}
+    {% else %}<p class="rounded-2xl border border-dashed border-slate-200 bg-white p-5 text-sm text-slate-400 xl:col-span-2">Tidak ada pasien pada tahap ini.</p>{% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,294 @@
+
+{% extends "layouts/staff.html" %}
+
+{% block title %}Pengguna — KlinikCare{% endblock %}
+
+{% block main %}
+
+<h1 class="text-3xl font-extrabold text-navy">Pengguna & Role</h1>
+<p class="mt-1 text-sm text-slate-500">
+    Admin dapat membuat, menonaktifkan, mengaktifkan kembali, dan menghapus akun pengguna.
+</p>
+
+<div class="mt-6 grid gap-5 xl:grid-cols-[22rem_1fr]">
+
+    <!-- FORM TAMBAH PENGGUNA -->
+    <section class="h-fit rounded-3xl border border-slate-100 bg-white p-6 soft-shadow">
+
+        <h2 class="font-extrabold text-navy">Tambah pengguna staf</h2>
+
+        <form method="post" class="mt-4 space-y-3">
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <input
+                name="name"
+                required
+                placeholder="Nama lengkap"
+                class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal"
+            >
+
+            <input
+                name="email"
+                type="email"
+                required
+                placeholder="Email"
+                class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal"
+            >
+
+            <input
+                name="password"
+                type="password"
+                minlength="10"
+                required
+                placeholder="Password minimal 10 karakter"
+                class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal"
+            >
+
+            <select
+                name="role"
+                class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal"
+            >
+                {% for role in roles %}
+                    <option value="{{ role.name }}">
+                        {{ role_labels.get(role.name, role.name|title) }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button
+                type="submit"
+                class="w-full rounded-full bg-teal py-3 font-bold text-white hover:bg-teal-700 transition"
+            >
+                Tambahkan pengguna
+            </button>
+
+        </form>
+    </section>
+
+    <!-- DAFTAR PENGGUNA -->
+    <section class="rounded-3xl border border-slate-100 bg-white p-6 soft-shadow">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+
+            <div>
+                <h2 class="font-extrabold text-navy">
+                    Daftar pengguna
+                    <span class="text-sm font-medium text-slate-400">
+                        ({{ users|length }})
+                    </span>
+                </h2>
+
+                <p class="mt-1 text-xs text-slate-400">
+                    Kelola status akun seluruh pengguna KlinikCare.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="mt-4 overflow-x-auto">
+
+            <table class="w-full min-w-[950px] text-left text-sm">
+
+                <thead class="bg-slate-50 text-xs text-slate-500">
+
+                    <tr>
+                        <th class="rounded-l-xl px-4 py-3">Nama</th>
+                        <th class="px-4 py-3">Email</th>
+                        <th class="px-4 py-3">Role</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="rounded-r-xl px-4 py-3 text-center">Aksi</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for u in users %}
+
+                    <tr class="border-b border-slate-50 hover:bg-slate-50/70 transition">
+
+                        <!-- NAMA -->
+                        <td class="px-4 py-3.5 font-semibold text-navy">
+                            {{ u.name }}
+                        </td>
+
+                        <!-- EMAIL -->
+                        <td class="px-4 py-3 text-slate-500">
+                            {{ u.email }}
+                        </td>
+
+                        <!-- ROLE -->
+                        <td class="px-4 py-3">
+
+                            <span class="rounded-full bg-teal/10 px-2.5 py-1 text-xs font-semibold text-teal">
+                                {{ u.roles|map(attribute='name')|join(', ') }}
+                            </span>
+
+                        </td>
+
+                        <!-- STATUS -->
+                        <td class="px-4 py-3">
+
+                            {% if u.is_active %}
+
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>
+                                    Aktif
+                                </span>
+
+                            {% else %}
+
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>
+                                    Nonaktif
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <!-- AKSI -->
+                        <td class="px-4 py-3">
+
+                            <div class="flex flex-wrap items-center justify-center gap-2">
+
+                                {% if u.id != current_user.id and not u.has_role('admin') %}
+
+                                    {% if u.is_active %}
+
+                                        <!-- NONAKTIFKAN AKUN -->
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('admin.delete_user', user_id=u.id) }}"
+                                            data-msg="Yakin ingin menonaktifkan akun {{ u.name }}? Data dan riwayat pengguna akan tetap tersimpan."
+                                            onsubmit="return confirm(this.dataset.msg);"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-100 transition"
+                                            >
+
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    width="15"
+                                                    height="15"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                >
+                                                    <circle cx="12" cy="12" r="10"/>
+                                                    <path d="m4.9 4.9 14.2 14.2"/>
+                                                </svg>
+
+                                                Nonaktifkan
+
+                                            </button>
+
+                                        </form>
+
+                                    {% else %}
+
+                                        <!-- AKTIFKAN KEMBALI -->
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('admin.activate_user', user_id=u.id) }}"
+                                            data-msg="Aktifkan kembali akun {{ u.name }}?"
+                                            onsubmit="return confirm(this.dataset.msg);"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="inline-flex items-center gap-2 rounded-full bg-green-50 px-4 py-2 text-xs font-bold text-green-600 hover:bg-green-100 transition"
+                                            >
+
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    width="15"
+                                                    height="15"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                >
+                                                    <path d="M20 6 9 17l-5-5"/>
+                                                </svg>
+
+                                                Aktifkan
+
+                                            </button>
+
+                                        </form>
+
+                                    {% endif %}
+
+                                    <!-- HAPUS PERMANEN -->
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('admin.remove_user', user_id=u.id) }}"
+                                        data-msg="HAPUS PERMANEN akun {{ u.name }}?&#10;&#10;Tindakan ini tidak dapat dibatalkan. Akun yang punya pesanan obat atau rekam medis tidak bisa dihapus (gunakan Nonaktifkan)."
+                                        onsubmit="return confirm(this.dataset.msg);"
+                                    >
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button
+                                            type="submit"
+                                            class="inline-flex items-center gap-2 rounded-full border border-red-200 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition"
+                                        >
+                                            {{ icon('trash','w-4 h-4') }}
+                                            Hapus
+                                        </button>
+                                    </form>
+
+                                {% else %}
+
+                                    <span class="text-xs font-medium text-slate-400">
+                                        {{ 'Akun Anda' if u.id == current_user.id else 'Administrator' }}
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5" class="px-4 py-10 text-center text-slate-400">
+                            Belum ada pengguna terdaftar.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

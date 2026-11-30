@@ -1,0 +1,54 @@
+{% extends shell %}{% block title %}Portal Pasien — KlinikCare{% endblock %}
+{% from 'partials/status_steps.html' import steps %}
+{% block main %}
+<div class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-teal to-navy p-8 text-white">
+  <span class="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10"></span>
+  <p class="relative text-sm font-semibold text-white/80">Portal Pasien</p>
+  <h1 class="relative mt-1 text-3xl font-extrabold">Halo, {{ current_user.name.split(' ')[0] }} 👋</h1>
+  <p class="relative mt-2 text-white/85">Nomor rekam medis: <strong class="rounded-lg bg-white/20 px-2 py-0.5 tracking-wider">{{ profile.medical_record_no }}</strong></p>
+</div>
+
+<div class="mt-5 grid gap-3 sm:grid-cols-3">
+  {% for ico,t,d,h,c in [('pill','Toko Obat','Beli obat & vitamin',url_for('shop.catalog'),'bg-sky-100 text-sky-600'),('receipt','Pesanan Saya','Pantau & bayar pesanan',url_for('shop.orders'),'bg-violet-100 text-violet-600'),('sparkle','Tanya AI','Info kesehatan umum',url_for('ai.page'),'bg-amber-100 text-amber-600')] %}
+  <a href="{{ h }}" class="group flex items-center gap-4 rounded-3xl border border-slate-100 bg-white p-4 transition hover:shadow-lg"><span class="grid h-12 w-12 place-items-center rounded-2xl {{ c }}">{{ icon(ico,'w-5 h-5') }}</span><span class="min-w-0 flex-1"><span class="block font-bold text-navy">{{ t }}</span><span class="text-xs text-slate-500">{{ d }}</span></span><span class="text-slate-400 group-hover:text-teal">{{ icon('arrow-up-right','w-4 h-4') }}</span></a>{% endfor %}
+</div>
+
+{# Ringkasan status keluhan #}
+<div class="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+  {% for st,label,tone in [('Menunggu','Menunggu','text-amber-600 bg-amber-50'),('Diproses','Diproses','text-indigo-600 bg-indigo-50'),('Selesai','Selesai','text-emerald-600 bg-emerald-50'),('Ditolak','Ditolak','text-rose-600 bg-rose-50')] %}
+  {% set n = appointments|selectattr('status','in',['Dipanggil','Diperiksa'])|list|length if st == 'Diproses' else appointments|selectattr('status','equalto',st)|list|length %}
+  <div class="rounded-3xl border border-slate-100 bg-white p-4 soft-shadow"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold {{ tone }}">{{ label }}</span><p class="mt-2 text-3xl font-extrabold text-navy">{{ n }}</p></div>
+  {% endfor %}
+</div>
+
+<div class="mt-5 grid gap-5 lg:grid-cols-[22rem_1fr]">
+  <section class="h-fit rounded-3xl border border-slate-100 bg-white p-6 soft-shadow"><h2 class="flex items-center gap-2 font-extrabold text-navy">{{ icon('calendar','w-5 h-5 text-teal') }} Sampaikan keluhan &amp; ajukan kunjungan</h2>
+    <form method="post" action="{{ url_for('patient.create_appointment') }}" class="mt-4 space-y-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% set field = 'mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-teal focus:ring-2 focus:ring-teal/20' %}
+      <label class="block text-sm font-semibold">Jadwal<input name="appointment_at" type="datetime-local" required class="{{ field }}"></label>
+      <label class="block text-sm font-semibold">Dokter
+        <select name="doctor_id" class="{{ field }} bg-white"><option value="">Dokter mana saja yang tersedia</option>
+          {% for d in doctors %}<option value="{{ d.id }}">{{ d.user.name }}{% if d.specialization %} — {{ d.specialization }}{% endif %}</option>{% endfor %}</select></label>
+      <label class="block text-sm font-semibold">Keluhan <span class="text-rose-500">*</span><textarea name="complaint" required minlength="5" maxlength="1000" rows="4" placeholder="Ceritakan gejala, sejak kapan, dan obat yang sudah diminum" class="{{ field }}"></textarea></label>
+      <button class="w-full rounded-full bg-teal py-3 font-bold text-white hover:bg-teal-700">Kirim keluhan</button>
+      <p class="text-center text-[11px] text-slate-400">Untuk kondisi darurat, segera ke IGD terdekat.</p></form></section>
+
+  <section class="rounded-3xl border border-slate-100 bg-white p-6 soft-shadow"><h2 class="font-extrabold text-navy">Status <span class="text-teal">keluhan</span> &amp; kunjungan</h2>
+    <p class="mt-1 text-xs text-slate-500">Pantau apakah keluhan Anda masih menunggu, sedang diproses, sudah selesai, atau ditolak dokter.</p>
+    <div class="mt-4 space-y-4">
+    {% for a in appointments %}
+      <article class="rounded-2xl border border-slate-100 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0"><p class="font-semibold text-navy">A{{ '%03d'|format(a.id) }} • {{ a.appointment_at.strftime('%d %B %Y, %H:%M') }}</p>
+            <p class="mt-0.5 text-sm text-slate-600">{{ a.complaint or 'Tidak ada keluhan dicatat' }}</p>
+            <p class="mt-1 text-xs text-slate-400">{{ ('Dokter: ' ~ a.doctor.user.name) if a.doctor else 'Dokter belum ditentukan' }}</p></div>
+          {{ chip(a.status) }}
+        </div>
+        <p class="mt-3 text-xs font-medium text-slate-500">{{ help.get(a.status, '') }}</p>
+        {% if a.status in ('Menunggu','Dipanggil','Diperiksa','Ditolak') %}<div class="mt-4">{{ steps(a) }}</div>{% endif %}
+      </article>
+    {% else %}<div class="py-10 text-center text-sm text-slate-400"><p class="text-3xl">🗓️</p>Belum ada keluhan atau kunjungan.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

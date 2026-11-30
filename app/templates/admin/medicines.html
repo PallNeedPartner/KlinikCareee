@@ -1,0 +1,39 @@
+{% extends "layouts/staff.html" %}{% block title %}Farmasi & Stok — KlinikCare{% endblock %}{% block main %}
+{% set inp = 'w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20' %}
+<div class="flex flex-wrap items-end justify-between gap-3"><div><h1 class="text-3xl font-extrabold text-navy">Farmasi & Stok Obat</h1><p class="mt-1 text-sm text-slate-500">Data di sini tampil di Toko Obat untuk semua pengguna.</p></div>
+  <a href="{{ url_for('shop.catalog') }}" class="rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-navy hover:bg-slate-50">Lihat toko →</a></div>
+
+<details class="group mt-6 rounded-3xl border border-slate-100 bg-white soft-shadow" {{ 'open' if item }}>
+  <summary class="flex items-center gap-3 p-6 font-extrabold text-navy"><span class="grid h-9 w-9 place-items-center rounded-xl bg-teal text-white">{{ icon('edit' if item else 'plus','w-4 h-4') }}</span>{{ 'Ubah: ' ~ item.name if item else 'Tambah obat baru' }}<span class="ml-auto transition group-open:rotate-180">{{ icon('chevron-down','w-4 h-4 text-slate-400') }}</span></summary>
+  <form method="post" action="{{ url_for('admin.medicine_edit', med_id=item.id) if item else url_for('admin.medicines') }}" class="grid gap-3 px-6 pb-6 md:grid-cols-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="text-xs font-semibold md:col-span-2">Nama obat<input name="name" required value="{{ item.name if item }}" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Kategori<select name="category" class="mt-1 {{ inp }}">{% for c,e in categories %}<option value="{{ c }}" {{ 'selected' if item and item.category==c }}>{{ c }}</option>{% endfor %}</select></label>
+    <label class="text-xs font-semibold">Harga (Rp)<input name="price" type="number" min="0" value="{{ item.price if item else 0 }}" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Stok<input name="stock" type="number" min="0" value="{{ item.stock if item else 0 }}" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Stok minimum<input name="minimum_stock" type="number" min="0" value="{{ item.minimum_stock if item else 5 }}" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Satuan<input name="unit" value="{{ item.unit if item else 'strip' }}" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Kemasan<input name="packaging" value="{{ item.packaging or '' if item }}" placeholder="Strip • 10 tablet" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Produsen<input name="manufacturer" value="{{ item.manufacturer or '' if item }}" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Emoji ilustrasi<input name="emoji" maxlength="8" value="{{ item.emoji or '💊' if item else '💊' }}" class="mt-1 {{ inp }}"></label>
+    <label class="text-xs font-semibold">Warna<input name="color" type="color" value="{{ safe_color(item.color) if item else '#0D9488' }}" class="mt-1 h-[42px] w-full rounded-xl border border-slate-200 p-1"></label>
+    <label class="flex items-center gap-2 pt-5 text-sm font-semibold"><input type="checkbox" name="requires_prescription" {{ 'checked' if item and item.requires_prescription }} class="h-4 w-4 accent-teal"> Perlu resep dokter</label>
+    <label class="text-xs font-semibold md:col-span-4">Deskripsi<textarea name="description" rows="2" class="mt-1 {{ inp }}">{{ item.description or '' if item }}</textarea></label>
+    <label class="text-xs font-semibold md:col-span-2">Indikasi<textarea name="indications" rows="2" class="mt-1 {{ inp }}">{{ item.indications or '' if item }}</textarea></label>
+    <label class="text-xs font-semibold md:col-span-2">Aturan pakai / dosis<textarea name="dosage" rows="2" class="mt-1 {{ inp }}">{{ item.dosage or '' if item }}</textarea></label>
+    <label class="text-xs font-semibold md:col-span-2">Efek samping<textarea name="side_effects" rows="2" class="mt-1 {{ inp }}">{{ item.side_effects or '' if item }}</textarea></label>
+    <label class="text-xs font-semibold md:col-span-2">Peringatan<textarea name="warnings" rows="2" class="mt-1 {{ inp }}">{{ item.warnings or '' if item }}</textarea></label>
+    <div class="flex gap-3 md:col-span-4"><button class="rounded-full bg-teal px-7 py-3 text-sm font-bold text-white hover:bg-teal-700">{{ 'Simpan perubahan' if item else 'Simpan obat' }}</button>{% if item %}<a href="{{ url_for('admin.medicines') }}" class="rounded-full border border-slate-200 px-6 py-3 text-sm font-semibold">Batal</a>{% endif %}</div>
+  </form></details>
+
+<section class="mt-5 rounded-3xl border border-slate-100 bg-white p-6 soft-shadow"><div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm">
+  <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="rounded-l-xl px-4 py-3">Nama obat</th><th class="px-4">Kategori</th><th class="px-4">Harga</th><th class="px-4">Stok</th><th class="px-4">Status</th><th class="rounded-r-xl px-4 text-right">Aksi</th></tr></thead>
+  <tbody>{% for m in medicines %}<tr class="border-b border-slate-50 {{ 'opacity-50' if not m.is_active }}">
+    <td class="px-4 py-3"><div class="flex items-center gap-3">{{ med_art(m,'h-10 w-10 shrink-0','text-xl') }}<div><p class="font-bold text-navy">{{ m.name }}</p><p class="text-xs text-slate-400">{{ m.packaging or m.unit }}</p></div></div></td>
+    <td class="px-4 text-slate-500">{{ m.category or '-' }}{% if m.requires_prescription %} <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">RESEP</span>{% endif %}</td>
+    <td class="px-4 font-semibold">{{ m.price|rupiah }}</td><td class="px-4">{{ m.stock }} <span class="text-slate-400">/ min {{ m.minimum_stock }}</span></td>
+    <td class="px-4"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ 'bg-rose-50 text-rose-700' if m.is_low else 'bg-emerald-50 text-emerald-700' }}">{{ 'Stok menipis' if m.is_low else 'Tersedia' }}</span></td>
+    <td class="px-4"><div class="flex justify-end gap-1"><a href="{{ url_for('admin.medicine_edit', med_id=m.id) }}" class="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100" title="Ubah" aria-label="Ubah {{ m.name }}">{{ icon('edit','w-4 h-4') }}</a>
+      <form method="post" action="{{ url_for('admin.medicine_toggle', med_id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100" title="{{ 'Sembunyikan dari toko' if m.is_active else 'Tampilkan di toko' }}" aria-label="Tampilkan/sembunyikan {{ m.name }}">{{ icon('eye','w-4 h-4') }}</button></form></div></td></tr>
+  {% else %}<tr><td colspan="6" class="py-10 text-center text-slate-400">Belum ada data obat.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

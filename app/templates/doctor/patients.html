@@ -1,0 +1,28 @@
+{% extends "layouts/staff.html" %}{% block title %}Riwayat Pasien — KlinikCare{% endblock %}
+{% block main %}
+<p class="text-xs text-slate-500">KlinikCare / Dokter / Riwayat Pasien</p>
+<div class="mt-1 flex flex-wrap items-end justify-between gap-3">
+  <div><h1 class="text-3xl font-extrabold text-navy">Riwayat <span class="text-teal">Pasien</span></h1>
+    <p class="mt-1 text-sm text-slate-500">Pasien yang pernah mengajukan keluhan kepada Anda atau telah Anda periksa.</p></div>
+  <form method="get" class="relative w-full sm:w-80" role="search">
+    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{{ icon('search','w-4 h-4') }}</span>
+    <input name="q" value="{{ q }}" placeholder="Cari nama atau No. RM" class="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-9 pr-4 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20">
+  </form>
+</div>
+<div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  {% for p in items %}{% set m = meta[p.id] %}
+  <a href="{{ url_for('doctor.patient_detail', patient_id=p.id) }}" class="group rounded-3xl border border-slate-100 bg-white p-5 soft-shadow transition hover:-translate-y-0.5 hover:shadow-lg">
+    <div class="flex items-center gap-3">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teal/15 text-lg font-bold text-teal">{{ p.user.name[:1] }}</span>
+      <div class="min-w-0 flex-1"><p class="truncate font-bold text-navy">{{ p.user.name }}</p><p class="text-xs text-slate-500">RM {{ p.medical_record_no }}</p></div>
+      <span class="text-slate-400 transition group-hover:text-teal">{{ icon('arrow-up-right','w-4 h-4') }}</span>
+    </div>
+    <div class="mt-4 flex items-center justify-between rounded-2xl bg-slate-50 p-3 text-xs">
+      <div><p class="text-slate-500">Kunjungan terakhir</p><p class="mt-0.5 font-semibold text-navy">{{ m.last.appointment_at.strftime('%d %b %Y') if m.last else '-' }}</p></div>
+      <div class="text-right"><p class="text-slate-500">Rekam medis</p><p class="mt-0.5 font-semibold text-navy">{{ m.records }}</p></div>
+      {% if m.last %}{{ chip(m.last.status) }}{% endif %}
+    </div>
+  </a>
+  {% else %}<div class="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-400 md:col-span-2 xl:col-span-3"><p class="text-3xl">🗂️</p>{{ 'Tidak ada pasien yang cocok.' if q else 'Belum ada pasien terkait.' }}</div>{% endfor %}
+</div>
+{% endblock %}

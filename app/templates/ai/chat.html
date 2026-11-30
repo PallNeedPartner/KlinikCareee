@@ -1,0 +1,21 @@
+{% extends shell %}{% block title %}KlinikCare AI{% endblock %}{% block main %}
+<div class="mx-auto max-w-4xl"><div class="overflow-hidden rounded-3xl border border-slate-100 bg-white soft-shadow">
+  <header class="flex items-center gap-3 bg-gradient-to-r from-navy to-teal p-5 text-white"><span class="grid h-11 w-11 place-items-center rounded-2xl bg-white/20">{{ icon('sparkle','w-5 h-5') }}</span><div><div class="font-bold text-lg">KlinikCare AI Assistant</div><p class="text-sm text-white/80">Asisten informasi umum. Bukan pengganti tenaga kesehatan.</p></div></header>
+  <div id="chatMessages" class="flex h-[55vh] flex-col gap-3 overflow-y-auto bg-slate-50/50 p-5"><div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-white p-4 text-sm shadow-sm">Halo! Saya KlinikCare AI. Ada yang bisa saya bantu terkait informasi klinik atau edukasi kesehatan umum?</div></div>
+  <form id="chatForm" class="flex gap-2 border-t border-slate-100 p-4"><input id="chatInput" maxlength="4000" required placeholder="Tulis pertanyaan..." class="min-w-0 flex-1 rounded-full border border-slate-200 px-5 py-3 outline-none focus:border-teal focus:ring-2 focus:ring-teal/20"><button class="rounded-full bg-teal px-6 font-bold text-white hover:bg-teal-700">Kirim</button></form></div></div>{% endblock %}
+{% block scripts %}<script>
+const form=document.getElementById('chatForm'), input=document.getElementById('chatInput'), box=document.getElementById('chatMessages');
+const history=[];
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/^\s*[*-] /gm,'• ');
+const add=(txt,cls,html)=>{const d=document.createElement('div');d.className=cls+' rounded-2xl p-4 max-w-[88%] text-sm whitespace-pre-wrap';if(html)d.innerHTML=fmt(txt);else d.textContent=txt;box.appendChild(d);box.scrollTop=box.scrollHeight;};
+form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;
+add(message,'bg-teal text-white ml-auto rounded-tr-sm');input.value='';input.disabled=true;
+const loading=document.createElement('div');loading.className='text-sm text-slate-400';loading.textContent='KlinikCare AI sedang mengetik...';box.appendChild(loading);box.scrollTop=box.scrollHeight;
+try{const res=await fetch('/ai/chat',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('meta[name=csrf-token]').content},body:JSON.stringify({message,history:history.slice(-10)})});
+const data=await res.json().catch(()=>({}));loading.remove();
+if(data.answer){add(data.answer,'bg-white shadow-sm rounded-tl-sm',true);history.push({role:'user',text:message},{role:'model',text:data.answer});}
+else{add(data.error||'Terjadi kesalahan.','bg-rose-50 text-rose-700');}
+}catch(err){loading.remove();add('Tidak dapat terhubung ke layanan AI.','bg-rose-50 text-rose-700');}
+input.disabled=false;input.focus();});
+</script>{% endblock %}

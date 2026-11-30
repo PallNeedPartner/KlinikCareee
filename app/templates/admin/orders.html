@@ -1,0 +1,18 @@
+{% extends "layouts/staff.html" %}{% block title %}Pesanan Obat — KlinikCare{% endblock %}{% block main %}
+<h1 class="text-3xl font-extrabold text-navy">Pesanan Obat</h1><p class="mt-1 text-sm text-slate-500">Konfirmasi pembayaran di kasir, proses, dan selesaikan pesanan.</p>
+<div class="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1">
+  <a href="{{ url_for('admin.orders') }}" class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold {{ 'bg-teal text-white' if not status else 'border border-slate-200 bg-white text-slate-600' }}">Semua</a>
+  {% for s,n in counts.items() %}<a href="{{ url_for('admin.orders', status=s) }}" class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold {{ 'bg-teal text-white' if status==s else 'border border-slate-200 bg-white text-slate-600' }}">{{ s }} <span class="opacity-70">({{ n }})</span></a>{% endfor %}</div>
+<section class="mt-4 rounded-3xl border border-slate-100 bg-white p-6 soft-shadow"><div class="overflow-x-auto"><table class="w-full min-w-[820px] text-left text-sm">
+  <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="rounded-l-xl px-4 py-3">Kode</th><th class="px-4">Penerima</th><th class="px-4">Produk</th><th class="px-4">Pembayaran</th><th class="px-4">Total</th><th class="px-4">Status</th><th class="rounded-r-xl px-4 text-right">Aksi</th></tr></thead>
+  <tbody>{% for o in orders %}<tr class="border-b border-slate-50 align-top">
+    <td class="px-4 py-3.5"><a class="font-bold text-teal" href="{{ url_for('shop.order_detail', code=o.code) }}">{{ o.code }}</a><p class="text-xs text-slate-400">{{ o.created_at|tanggal(true) }}</p></td>
+    <td class="px-4"><p class="font-semibold">{{ o.recipient_name }}</p><p class="text-xs text-slate-400">{{ 'Ambil di klinik' if o.delivery_method=='ambil' else 'Diantar' }}</p></td>
+    <td class="max-w-[16rem] px-4 text-slate-600">{% for it in o.items %}<span class="block truncate">{{ it.quantity }}× {{ it.name }}</span>{% endfor %}</td>
+    <td class="px-4 text-slate-600">{{ payment_methods.get(o.payment_method,{}).get('label', o.payment_method) }}</td>
+    <td class="px-4 font-bold text-navy">{{ o.total|rupiah }}</td><td class="px-4">{{ chip(o.status) }}</td>
+    <td class="px-4"><div class="flex flex-wrap justify-end gap-1.5">{% for nxt in transitions.get(o.status, []) %}
+      <form method="post" action="{{ url_for('admin.order_status', order_id=o.id) }}" {% if nxt=='Dibatalkan' %}onsubmit="return confirm('Batalkan pesanan {{ o.code }}? Stok akan dikembalikan.')"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="{{ nxt }}">
+        <button class="rounded-full px-3 py-1.5 text-xs font-bold {{ 'border border-rose-200 text-rose-600 hover:bg-rose-50' if nxt=='Dibatalkan' else 'bg-teal text-white hover:bg-teal-700' }}">{{ 'Batalkan' if nxt=='Dibatalkan' else ('Konfirmasi bayar' if nxt=='Dibayar' else nxt) }}</button></form>{% else %}<span class="text-xs text-slate-300">—</span>{% endfor %}</div></td></tr>
+  {% else %}<tr><td colspan="7" class="py-12 text-center text-slate-400">Belum ada pesanan.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

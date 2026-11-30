@@ -1,0 +1,27 @@
+{% extends "layouts/staff.html" %}{% block title %}Keluhan Pasien — KlinikCare{% endblock %}
+{% from 'doctor/_macros.html' import heading, appt_card %}
+{% block main %}
+<p class="text-xs text-slate-500">KlinikCare / Dokter / Keluhan Pasien</p>
+<h1 class="mt-1 text-3xl font-extrabold text-navy">Keluhan <span class="text-teal">Pasien</span></h1>
+<p class="mt-1 text-sm text-slate-500">Setiap keluhan melewati alur: Menunggu → Dipanggil → Diperiksa → Selesai, atau Ditolak.</p>
+
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+  <nav class="flex flex-wrap gap-2" aria-label="Filter status">
+    {% for key,label,_st in tabs %}
+    <a href="{{ url_for('doctor.complaints', status=key, q=q or None) }}"
+       class="rounded-full border px-4 py-2 text-sm font-semibold transition {{ 'border-teal bg-teal text-white' if tab == key else 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}">
+      {{ label }} <span class="ml-1 text-xs {{ 'text-white/80' if tab == key else 'text-slate-400' }}">{{ counts[key] }}</span></a>
+    {% endfor %}
+  </nav>
+  <form method="get" class="relative w-full sm:w-72" role="search">
+    <input type="hidden" name="status" value="{{ tab }}">
+    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{{ icon('search','w-4 h-4') }}</span>
+    <input name="q" value="{{ q }}" placeholder="Cari nama, keluhan, No. RM" class="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-9 pr-4 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20">
+  </form>
+</div>
+
+<div class="mt-5 grid gap-4 xl:grid-cols-2">
+  {% for a in items %}{{ appt_card(a, request.full_path.rstrip('?'), qno) }}
+  {% else %}<div class="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-400 xl:col-span-2"><p class="text-3xl">📭</p>Tidak ada keluhan pada filter ini.</div>{% endfor %}
+</div>
+{% endblock %}

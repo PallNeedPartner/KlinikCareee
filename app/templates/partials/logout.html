@@ -1,0 +1,4 @@
+<form method="post" action="{{ url_for('auth.logout') }}" class="{{ logout_wrap|default('') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="{{ logout_cls|default('flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50') }}">{{ icon('logout','w-4 h-4 shrink-0') }} <span class="logout-label">Keluar</span></button>
+</form>
