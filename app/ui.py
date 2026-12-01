@@ -105,17 +105,17 @@ def safe_color(c, default="#0D9488"):
     return c if c and _HEX.match(c) else default
 
 
+_ART_SIZE = {"text-xl": "w-5 h-5", "text-2xl": "w-6 h-6", "text-4xl": "w-9 h-9", "text-5xl": "w-11 h-11",
+             "text-6xl": "w-12 h-12", "text-[7rem]": "w-24 h-24", "text-[8rem]": "w-24 h-24"}
+
+
 def art(obj, cls="h-40", emoji_cls="text-6xl"):
-    """Ilustrasi produk/artikel: gradasi pastel + emoji (tanpa file gambar)."""
-    c = safe_color(getattr(obj, "color", None))
-    emoji = escape(getattr(obj, "emoji", None) or "💊")
+    """Placeholder produk/artikel: permukaan netral + ikon garis (tanpa gambar, emoji, atau gradasi)."""
+    name = "doc" if hasattr(obj, "title") else "pill"
+    size = _ART_SIZE.get(emoji_cls, "w-10 h-10")
     return Markup(
-        '<div class="relative overflow-hidden grid place-items-center rounded-2xl %s" '
-        'style="background:linear-gradient(135deg,%s1f,%s47)">'
-        '<span class="absolute -right-6 -top-6 h-24 w-24 rounded-full" style="background:%s26"></span>'
-        '<span class="absolute -left-4 -bottom-8 h-24 w-24 rounded-full" style="background:%s1a"></span>'
-        '<span class="relative drop-shadow-sm %s">%s</span></div>'
-        % (escape(cls), c, c, c, c, escape(emoji_cls), emoji)
+        '<div class="grid place-items-center rounded-xl bg-[#EFE9DF] text-[#8A8175] %s">%s</div>'
+        % (escape(cls), icon(name, size))
     )
 
 

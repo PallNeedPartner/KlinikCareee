@@ -10,26 +10,26 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
   <meta name="theme-color" content="#0D9488">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['"Plus Jakarta Sans"','Inter','system-ui','sans-serif']},colors:{navy:{DEFAULT:'#0F2747',700:'#16335a',800:'#0b1f3a'},teal:{DEFAULT:'#0D9488'}}}}}</script>
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Figtree','system-ui','sans-serif'],display:['"Instrument Serif"','Georgia','serif']},colors:{navy:{DEFAULT:'#0F2747',700:'#16335a',800:'#0b1f3a'},teal:{DEFAULT:'#0D9488'},ink:{DEFAULT:'#1F1B16',2:'#5E554A',3:'#6F665A'},paper:{DEFAULT:'#F7F5F0',2:'#EFE9DF'},brand:{DEFAULT:'#0F766E',700:'#115E59'}}}}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Instrument+Serif&display=swap" rel="stylesheet">
   <style>
-    body{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    body{font-family:Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    .tnum{font-variant-numeric:tabular-nums}
+    :focus-visible{outline:2px solid #0F766E;outline-offset:2px}
     .soft-shadow{box-shadow:0 8px 30px rgba(15,39,71,.06)}
     summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
     .no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}
     /* Carousel */
-    .slide{opacity:0;visibility:hidden;transition:opacity .7s ease,visibility .7s}
+    .slide{opacity:0;visibility:hidden;transition:opacity .5s cubic-bezier(.22,1,.36,1),visibility .5s}
     .slide.is-active{opacity:1;visibility:visible}
-    .dot{height:8px;width:8px;border-radius:9999px;background:rgba(255,255,255,.5);transition:all .3s}
+    .dot{height:8px;width:8px;border-radius:9999px;background:rgba(255,255,255,.5);transition:width .3s cubic-bezier(.22,1,.36,1),background-color .3s}
     .dot.is-active{width:28px;background:#fff}
-    @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-    .floaty{animation:floaty 5s ease-in-out infinite}
-    @media (prefers-reduced-motion:reduce){.floaty{animation:none}.slide{transition:none}}
+    @media (prefers-reduced-motion:reduce){.slide{transition:none}}
   </style>
   {% block head %}{% endblock %}
 </head>
-<body class="bg-[#F6F8FB] text-slate-800 min-h-screen">
+<body class="{% block body_class %}bg-[#F6F8FB] text-slate-800{% endblock %} min-h-screen">
   {% with messages=get_flashed_messages(with_categories=true) %}
     {% if messages %}<div class="fixed top-4 right-4 z-[60] space-y-2 w-[calc(100%-2rem)] max-w-sm">{% for category,message in messages %}
       <div data-dismiss data-autohide class="cursor-pointer rounded-2xl px-4 py-3 shadow-lg text-sm font-medium flex gap-2 items-start border {{ 'bg-emerald-50 text-emerald-800 border-emerald-100' if category=='success' else 'bg-rose-50 text-rose-800 border-rose-100' }}">

@@ -1,56 +1,57 @@
 {% extends "base.html" %}
 {% set ep = request.endpoint or '' %}
+{% block body_class %}bg-paper text-ink{% endblock %}
 {% block body %}
-<header class="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur">
+<header class="sticky top-0 z-40 border-b border-ink/10 bg-paper">
   <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5">
-    <a href="{{ url_for('main.index') }}" class="flex items-center gap-2 text-xl font-extrabold text-navy">
-      <span class="grid h-9 w-9 place-items-center rounded-xl bg-teal text-white">{{ icon('plus','w-5 h-5') }}</span>KlinikCare</a>
-    <nav class="ml-6 hidden items-center gap-1 text-sm font-semibold text-slate-600 md:flex">
+    <a href="{{ url_for('main.index') }}" class="flex items-center gap-2 text-lg font-semibold text-ink">
+      <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand text-white">{{ icon('plus','w-4 h-4') }}</span>KlinikCare</a>
+    <nav class="ml-6 hidden items-center gap-1 text-sm font-medium text-ink-2 md:flex">
       {% for label,endpoint in [('Beranda','main.index'),('Toko Obat','shop.catalog'),('Artikel','main.articles'),('AI Assistant','ai.page')] %}
-      <a href="{{ url_for(endpoint) }}" class="rounded-xl px-3 py-2 hover:bg-slate-50 hover:text-navy {{ 'text-teal bg-teal/5' if ep==endpoint or (endpoint=='shop.catalog' and ep=='shop.detail') or (endpoint=='main.articles' and ep=='main.article') }}">{{ label }}</a>{% endfor %}
+      <a href="{{ url_for(endpoint) }}" class="rounded-lg px-3 py-2 transition-colors hover:bg-paper-2 hover:text-ink {{ 'bg-paper-2 text-ink' if ep==endpoint or (endpoint=='shop.catalog' and ep=='shop.detail') or (endpoint=='main.articles' and ep=='main.article') }}">{{ label }}</a>{% endfor %}
     </nav>
     <form action="{{ url_for('shop.catalog') }}" class="ml-auto hidden w-72 lg:block" role="search">
       <label class="relative block"><span class="sr-only">Cari obat</span>
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{{ icon('search','w-4 h-4') }}</span>
-        <input name="q" placeholder="Cari obat, vitamin, gejala..." class="w-full rounded-full border-0 bg-slate-100 py-2.5 pl-9 pr-4 text-sm outline-none ring-teal/40 focus:ring-2"></label>
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">{{ icon('search','w-4 h-4') }}</span>
+        <input name="q" placeholder="Cari obat" class="w-full rounded-lg border border-ink/10 bg-white py-2 pl-9 pr-4 text-sm outline-none focus:border-brand"></label>
     </form>
     <div class="ml-auto flex items-center gap-2 lg:ml-0">
-      <a href="{{ url_for('shop.cart') }}" class="relative grid h-10 w-10 place-items-center rounded-full text-navy hover:bg-slate-100" aria-label="Keranjang">
-        {{ icon('cart','w-5 h-5') }}{% if cart_count %}<span class="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ cart_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('shop.cart') }}" class="relative grid h-10 w-10 place-items-center rounded-lg text-ink transition-colors hover:bg-paper-2" aria-label="Keranjang">
+        {{ icon('cart','w-5 h-5') }}{% if cart_count %}<span class="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold text-white tnum">{{ cart_count }}</span>{% endif %}</a>
       {% if current_user.is_authenticated %}
       <details data-dropdown class="relative">
-        <summary class="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 hover:bg-slate-50">
-          <span class="grid h-8 w-8 place-items-center rounded-full bg-teal text-sm font-bold text-white">{{ current_user.name[:1]|upper }}</span>
-          <span class="hidden max-w-[8rem] truncate text-sm font-semibold text-navy sm:block">{{ current_user.name.split(' ')[0] }}</span>{{ icon('chevron-down','w-4 h-4 text-slate-400') }}</summary>
-        <div class="absolute right-0 mt-2 w-60 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl">
-          <div class="border-b border-slate-100 px-3 pb-3 pt-2"><p class="truncate text-sm font-bold text-navy">{{ current_user.name }}</p><p class="truncate text-xs text-slate-500">{{ current_user.email }}</p></div>
-          <div class="py-1 text-sm font-semibold text-slate-700">
-            <a href="{{ url_for('main.dashboard') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-slate-50">{{ icon('user','w-4 h-4') }} {{ 'Portal Pasien' if user_role=='pasien' else 'Dashboard' }}</a>
-            <a href="{{ url_for('shop.orders') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-slate-50">{{ icon('receipt','w-4 h-4') }} Pesanan Saya</a>
-            <a href="{{ url_for('ai.page') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-slate-50">{{ icon('sparkle','w-4 h-4') }} AI Assistant</a>
+        <summary class="flex items-center gap-2 rounded-lg border border-ink/10 bg-white py-1 pl-1 pr-3 transition-colors hover:bg-paper-2">
+          <span class="grid h-8 w-8 place-items-center rounded-md bg-brand text-sm font-semibold text-white">{{ current_user.name[:1]|upper }}</span>
+          <span class="hidden max-w-[8rem] truncate text-sm font-medium text-ink sm:block">{{ current_user.name.split(' ')[0] }}</span>{{ icon('chevron-down','w-4 h-4 text-ink-3') }}</summary>
+        <div class="absolute right-0 mt-2 w-60 rounded-xl border border-ink/10 bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
+          <div class="border-b border-ink/10 px-3 pb-3 pt-2"><p class="truncate text-sm font-medium text-ink">{{ current_user.name }}</p><p class="truncate text-xs text-ink-3">{{ current_user.email }}</p></div>
+          <div class="py-1 text-sm font-medium text-ink-2">
+            <a href="{{ url_for('main.dashboard') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 transition-colors hover:bg-paper-2">{{ icon('user','w-4 h-4') }} {{ 'Portal Pasien' if user_role=='pasien' else 'Dashboard' }}</a>
+            <a href="{{ url_for('shop.orders') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 transition-colors hover:bg-paper-2">{{ icon('receipt','w-4 h-4') }} Pesanan Saya</a>
+            <a href="{{ url_for('ai.page') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 transition-colors hover:bg-paper-2">{{ icon('chat','w-4 h-4') }} AI Assistant</a>
           </div>
-          <div class="border-t border-slate-100 pt-1">{% include "partials/logout.html" %}</div>
+          <div class="border-t border-ink/10 pt-1">{% include "partials/logout.html" %}</div>
         </div>
       </details>
       {% else %}
-      <a href="{{ url_for('auth.login') }}" class="hidden rounded-full px-4 py-2 text-sm font-semibold text-navy hover:bg-slate-100 sm:block">Masuk</a>
-      <a href="{{ url_for('auth.signup') }}" class="hidden rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 sm:block">Daftar</a>
+      <a href="{{ url_for('auth.login') }}" class="hidden rounded-lg px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper-2 sm:block">Masuk</a>
+      <a href="{{ url_for('auth.signup') }}" class="hidden rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 sm:block">Daftar</a>
       {% endif %}
-      <button type="button" data-toggle="#mobileMenu" class="grid h-10 w-10 place-items-center rounded-full text-navy hover:bg-slate-100 md:hidden" aria-label="Menu">{{ icon('menu','w-5 h-5') }}</button>
+      <button type="button" data-toggle="#mobileMenu" class="grid h-10 w-10 place-items-center rounded-lg text-ink hover:bg-paper-2 md:hidden" aria-label="Menu">{{ icon('menu','w-5 h-5') }}</button>
     </div>
   </div>
-  <div id="mobileMenu" class="hidden border-t border-slate-100 bg-white px-5 pb-4 md:hidden">
-    <form action="{{ url_for('shop.catalog') }}" class="mt-3"><input name="q" placeholder="Cari obat..." class="w-full rounded-full bg-slate-100 px-4 py-2.5 text-sm outline-none"></form>
-    <div class="mt-2 grid gap-1 text-sm font-semibold text-slate-700">
-      <a class="rounded-xl px-3 py-2.5 hover:bg-slate-50" href="{{ url_for('main.index') }}">Beranda</a>
-      <a class="rounded-xl px-3 py-2.5 hover:bg-slate-50" href="{{ url_for('shop.catalog') }}">Toko Obat</a>
-      <a class="rounded-xl px-3 py-2.5 hover:bg-slate-50" href="{{ url_for('main.articles') }}">Artikel Kesehatan</a>
-      <a class="rounded-xl px-3 py-2.5 hover:bg-slate-50" href="{{ url_for('ai.page') }}">AI Assistant</a>
+  <div id="mobileMenu" class="hidden border-t border-ink/10 bg-paper px-5 pb-4 md:hidden">
+    <form action="{{ url_for('shop.catalog') }}" class="mt-3"><input name="q" placeholder="Cari obat" class="w-full rounded-lg border border-ink/10 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand"></form>
+    <div class="mt-2 grid gap-1 text-sm font-medium text-ink-2">
+      <a class="rounded-lg px-3 py-2.5 hover:bg-paper-2" href="{{ url_for('main.index') }}">Beranda</a>
+      <a class="rounded-lg px-3 py-2.5 hover:bg-paper-2" href="{{ url_for('shop.catalog') }}">Toko Obat</a>
+      <a class="rounded-lg px-3 py-2.5 hover:bg-paper-2" href="{{ url_for('main.articles') }}">Artikel Kesehatan</a>
+      <a class="rounded-lg px-3 py-2.5 hover:bg-paper-2" href="{{ url_for('ai.page') }}">AI Assistant</a>
       {% if current_user.is_authenticated %}
-        <a class="rounded-xl px-3 py-2.5 hover:bg-slate-50" href="{{ url_for('shop.orders') }}">Pesanan Saya</a>
+        <a class="rounded-lg px-3 py-2.5 hover:bg-paper-2" href="{{ url_for('shop.orders') }}">Pesanan Saya</a>
         {% include "partials/logout.html" %}
       {% else %}
-        <div class="mt-2 grid grid-cols-2 gap-2"><a href="{{ url_for('auth.login') }}" class="rounded-xl border border-slate-200 py-2.5 text-center">Masuk</a><a href="{{ url_for('auth.signup') }}" class="rounded-xl bg-teal py-2.5 text-center text-white">Daftar</a></div>
+        <div class="mt-2 grid grid-cols-2 gap-2"><a href="{{ url_for('auth.login') }}" class="rounded-lg border border-ink/10 py-2.5 text-center">Masuk</a><a href="{{ url_for('auth.signup') }}" class="rounded-lg bg-brand py-2.5 text-center text-white">Daftar</a></div>
       {% endif %}
     </div>
   </div>
@@ -58,14 +59,14 @@
 
 <main>{% block main_wrap %}<div class="mx-auto max-w-7xl px-5 py-8">{% block main %}{% endblock %}</div>{% endblock %}</main>
 
-<footer class="mt-16 border-t border-slate-100 bg-white">
+<footer class="mt-16 border-t border-ink/10 bg-paper">
   <div class="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-4">
-    <div class="md:col-span-1"><a href="/" class="flex items-center gap-2 text-lg font-extrabold text-navy"><span class="grid h-8 w-8 place-items-center rounded-xl bg-teal text-white">{{ icon('plus','w-4 h-4') }}</span>KlinikCare</a>
-      <p class="mt-4 text-sm leading-6 text-slate-500">Sehat bersama, lebih baik. Informasi kesehatan, toko obat, dan layanan klinik dalam satu portal.</p></div>
-    <div><h4 class="text-sm font-bold text-navy">Layanan</h4><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><a class="hover:text-teal" href="{{ url_for('shop.catalog') }}">Toko Obat</a></li><li><a class="hover:text-teal" href="{{ url_for('patient.home') }}">Portal Pasien</a></li><li><a class="hover:text-teal" href="{{ url_for('ai.page') }}">AI Assistant</a></li></ul></div>
-    <div><h4 class="text-sm font-bold text-navy">Informasi</h4><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><a class="hover:text-teal" href="{{ url_for('main.articles') }}">Artikel Kesehatan</a></li><li><a class="hover:text-teal" href="{{ url_for('shop.orders') }}">Pesanan Saya</a></li><li><a class="hover:text-teal" href="{{ url_for('main.index') }}#cek-bmi">Cek BMI</a></li></ul></div>
-    <div><h4 class="text-sm font-bold text-navy">Hubungi Kami</h4><p class="mt-4 text-sm leading-6 text-slate-500">Bandung, Jawa Barat<br>021-1234-5678<br>halo@klinikcare.local</p></div>
+    <div><a href="/" class="flex items-center gap-2 text-base font-semibold text-ink"><span class="grid h-7 w-7 place-items-center rounded-md bg-brand text-white">{{ icon('plus','w-4 h-4') }}</span>KlinikCare</a>
+      <p class="mt-4 max-w-xs text-sm leading-6 text-ink-3">Informasi kesehatan, toko obat, dan layanan klinik dalam satu portal.</p></div>
+    <div><h4 class="text-sm font-medium text-ink">Layanan</h4><ul class="mt-4 space-y-2 text-sm text-ink-3"><li><a class="transition-colors hover:text-ink" href="{{ url_for('shop.catalog') }}">Toko Obat</a></li><li><a class="transition-colors hover:text-ink" href="{{ url_for('patient.home') }}">Portal Pasien</a></li><li><a class="transition-colors hover:text-ink" href="{{ url_for('ai.page') }}">AI Assistant</a></li></ul></div>
+    <div><h4 class="text-sm font-medium text-ink">Informasi</h4><ul class="mt-4 space-y-2 text-sm text-ink-3"><li><a class="transition-colors hover:text-ink" href="{{ url_for('main.articles') }}">Artikel Kesehatan</a></li><li><a class="transition-colors hover:text-ink" href="{{ url_for('shop.orders') }}">Pesanan Saya</a></li><li><a class="transition-colors hover:text-ink" href="{{ url_for('main.index') }}#cek-bmi">Cek BMI</a></li></ul></div>
+    <div><h4 class="text-sm font-medium text-ink">Hubungi kami</h4><p class="mt-4 text-sm leading-6 text-ink-3">Bandung, Jawa Barat<br>021-1234-5678<br>halo@klinikcare.local</p></div>
   </div>
-  <div class="border-t border-slate-100 py-5 text-center text-xs text-slate-400">© 2026 KlinikCare. Informasi di situs ini bersifat umum dan tidak menggantikan saran tenaga kesehatan.</div>
+  <div class="border-t border-ink/10 py-5 text-center text-xs text-ink-3">© 2026 KlinikCare. Informasi di situs ini bersifat umum dan tidak menggantikan saran tenaga kesehatan.</div>
 </footer>
 {% endblock %}

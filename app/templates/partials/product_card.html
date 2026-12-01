@@ -1,24 +1,24 @@
-<article class="group flex flex-col rounded-3xl border border-slate-100 bg-white p-4 shadow-[0_8px_30px_rgba(15,39,71,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_40px_rgba(13,148,136,.16)]" data-cat="{{ m.category }}">
-  <a href="{{ url_for('shop.detail', med_id=m.id) }}" class="block" aria-label="Detail {{ m.name }}">{{ med_art(m, 'h-36', 'text-6xl') }}</a>
-  <div class="mt-4 flex-1">
-    <p class="text-[11px] font-bold uppercase tracking-wide text-teal">{{ m.category }}</p>
-    <a href="{{ url_for('shop.detail', med_id=m.id) }}"><h3 class="mt-1 font-bold leading-snug text-navy group-hover:text-teal">{{ m.name }}</h3></a>
-    <p class="mt-1 text-xs text-slate-500">{{ m.packaging or m.unit }}</p>
+<article class="group flex flex-col rounded-2xl border border-ink/10 bg-white p-3" data-cat="{{ m.category }}">
+  <a href="{{ url_for('shop.detail', med_id=m.id) }}" class="block" aria-label="Detail {{ m.name }}">{{ med_art(m, 'h-32', 'text-6xl') }}</a>
+  <div class="mt-3 flex-1 px-1">
+    <p class="text-xs text-ink-3">{{ m.category }}</p>
+    <a href="{{ url_for('shop.detail', med_id=m.id) }}"><h3 class="mt-0.5 font-medium leading-snug text-ink transition-colors group-hover:text-brand">{{ m.name }}</h3></a>
+    <p class="mt-0.5 text-xs text-ink-3">{{ m.packaging or m.unit }}</p>
   </div>
-  <div class="mt-4 flex items-end justify-between gap-2">
+  <div class="mt-3 flex items-end justify-between gap-2 px-1 pb-1">
     <div>
-      <p class="font-extrabold text-navy">{{ m.price|rupiah if m.price > 0 else 'Harga belum diatur' }}</p>
-      {% if m.requires_prescription %}<span class="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Perlu resep dokter</span>
-      {% elif m.stock <= 0 %}<span class="mt-1 inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600">Stok habis</span>
-      {% elif m.is_low %}<span class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Stok terbatas</span>{% endif %}
+      <p class="font-semibold text-ink tnum">{{ m.price|rupiah if m.price > 0 else 'Harga belum diatur' }}</p>
+      {% if m.requires_prescription %}<span class="mt-1 inline-flex items-center gap-1.5 text-xs text-ink-3"><span class="h-1.5 w-1.5 rounded-full bg-ink-3"></span>Perlu resep dokter</span>
+      {% elif m.stock <= 0 %}<span class="mt-1 inline-flex items-center gap-1.5 text-xs text-[#DC2626]"><span class="h-1.5 w-1.5 rounded-full bg-[#DC2626]"></span>Stok habis</span>
+      {% elif m.is_low %}<span class="mt-1 inline-flex items-center gap-1.5 text-xs text-[#B45309]"><span class="h-1.5 w-1.5 rounded-full bg-[#B45309]"></span>Stok terbatas</span>{% endif %}
     </div>
     {% if m.purchasable %}
     <form method="post" action="{{ url_for('shop.cart_add', med_id=m.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-      <button class="grid h-10 w-10 place-items-center rounded-xl bg-teal text-white shadow-sm transition hover:bg-teal-700" aria-label="Tambah {{ m.name }} ke keranjang" title="Tambah ke keranjang">{{ icon('cart','w-5 h-5') }}</button>
+      <button class="grid h-10 w-10 place-items-center rounded-lg bg-brand text-white transition-colors hover:bg-brand-700" aria-label="Tambah {{ m.name }} ke keranjang" title="Tambah ke keranjang">{{ icon('cart','w-5 h-5') }}</button>
     </form>
     {% else %}
-    <a href="{{ url_for('shop.detail', med_id=m.id) }}" class="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="Lihat detail">{{ icon('arrow-up-right','w-5 h-5') }}</a>
+    <a href="{{ url_for('shop.detail', med_id=m.id) }}" class="grid h-10 w-10 place-items-center rounded-lg border border-ink/10 text-ink-2 transition-colors hover:bg-paper-2" aria-label="Lihat detail">{{ icon('arrow-up-right','w-5 h-5') }}</a>
     {% endif %}
   </div>
 </article>
