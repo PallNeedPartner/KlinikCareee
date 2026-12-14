@@ -315,6 +315,8 @@ def secure_legacy_demo_accounts():
         if user and user.check_password(weak):
             if new_pw:
                 user.set_password(new_pw)
+                user.is_active = True  # pulihkan akun yang sebelumnya dinonaktifkan otomatis
+                user.failed_logins, user.locked_until = 0, None
             else:
                 user.is_active = False
             changed = True
