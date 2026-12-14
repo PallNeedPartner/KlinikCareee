@@ -28,6 +28,14 @@ MED_COLUMNS = {
 }
 
 
+USER_COLUMNS = {
+    "failed_logins": "INTEGER NOT NULL DEFAULT 0",
+    "locked_until": "TIMESTAMP",
+    "ai_window_start": "TIMESTAMP",
+    "ai_count": "INTEGER NOT NULL DEFAULT 0",
+}
+
+
 APPT_COLUMNS = {
     "rejection_reason": "TEXT",
     "handled_at": "TIMESTAMP",
@@ -48,6 +56,7 @@ def _add_missing(table, columns):
 def ensure_columns():
     _add_missing("medicines", MED_COLUMNS)
     _add_missing("appointments", APPT_COLUMNS)
+    _add_missing("users", USER_COLUMNS)
 
 
 def seed_roles():
@@ -286,17 +295,47 @@ def seed_demo():
     db.session.commit()
 
 
+# Password lemah yang pernah dipakai akun demo. Akun yang masih memakainya diamankan otomatis (BUG-01).
+_LEGACY_DEMO = {"admin@klinik.com": "admin123", "dokter@klinik.com": "dokter123", "pasien@klinik.com": "pasien123"}
+
+
+def _demo_password():
+    import os
+    pw = os.getenv("DEMO_PASSWORD", "")
+    return pw if len(pw) >= 10 else None
+
+
+def secure_legacy_demo_accounts():
+    """Akun demo lama yang masih memakai password lemah: ganti ke DEMO_PASSWORD, atau nonaktifkan bila belum diatur."""
+    from app.models import User
+    new_pw = _demo_password()
+    changed = False
+    for email, weak in _LEGACY_DEMO.items():
+        user = User.query.filter_by(email=email).first()
+        if user and user.check_password(weak):
+            if new_pw:
+                user.set_password(new_pw)
+            else:
+                user.is_active = False
+            changed = True
+    if changed:
+        db.session.commit()
+
+
 def seed_demo_users():
-    """Bikin akun demo (admin/dokter/pasien) bila belum ada. Aktif hanya jika SEED_DEMO_USERS=true.
-    Tidak mengubah password akun yang sudah ada."""
+    """Buat akun demo (admin/dokter/pasien) bila belum ada. Hanya jika SEED_DEMO_USERS=true
+    dan DEMO_PASSWORD (minimal 10 karakter) diatur. Tidak mengubah password akun yang sudah ada."""
     import secrets
     from app.models import User, PatientProfile, DoctorProfile
+    pw = _demo_password()
+    if not pw:
+        return  # tanpa DEMO_PASSWORD yang kuat, akun demo tidak dibuat
     demo = [
-        ("Administrator", "admin@klinik.com", "admin123", "admin"),
-        ("dr. Budi Santoso", "dokter@klinik.com", "dokter123", "dokter"),
-        ("Siti Pasien", "pasien@klinik.com", "pasien123", "pasien"),
+        ("Administrator", "admin@klinik.com", "admin"),
+        ("dr. Budi Santoso", "dokter@klinik.com", "dokter"),
+        ("Siti Pasien", "pasien@klinik.com", "pasien"),
     ]
-    for name, email, pw, role_name in demo:
+    for name, email, role_name in demo:
         if User.query.filter_by(email=email).first():
             continue
         user = User(name=name, email=email, email_verified=True)

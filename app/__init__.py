@@ -33,7 +33,7 @@ def create_app():
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-    app.config["SESSION_COOKIE_SECURE"] = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+    app.config["SESSION_COOKIE_SECURE"] = os.getenv("COOKIE_SECURE", "true" if os.getenv("VERCEL") else "false").lower() == "true"
 
     app.config["PAYMENT_MODE"] = os.getenv("PAYMENT_MODE", "simulation")  # simulation | gateway
     app.config["SEED_DEMO_DATA"] = os.getenv("SEED_DEMO_DATA", "true").lower() == "true"
@@ -117,6 +117,7 @@ def _init_database(app):
                 db.create_all()
                 seed.ensure_columns()
                 seed.seed_roles()  # peran saja; tidak ada admin default
+                seed.secure_legacy_demo_accounts()
                 if app.config["SEED_DEMO_DATA"]:
                     seed.seed_demo()
                 if os.getenv("SEED_DEMO_USERS", "false").lower() == "true":

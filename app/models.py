@@ -23,6 +23,11 @@ class User(UserMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     email_verified = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    # Pembatasan percobaan login & kuota AI (BUG-02)
+    failed_logins = db.Column(db.Integer, default=0, nullable=False, server_default="0")
+    locked_until = db.Column(db.DateTime)
+    ai_window_start = db.Column(db.DateTime)
+    ai_count = db.Column(db.Integer, default=0, nullable=False, server_default="0")
     roles = db.relationship("Role", secondary=user_roles, lazy="joined")
 
     def set_password(self, password):

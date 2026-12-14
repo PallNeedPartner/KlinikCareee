@@ -7,6 +7,6 @@
     <label class="mt-4 block text-sm font-medium">Email<input name="email" type="email" required autocomplete="email" class="mt-2 h-11 w-full rounded-lg border border-ink/15 px-4 font-normal outline-none transition-colors focus:border-brand"></label>
     <label class="mt-4 block text-sm font-medium">Password (minimal 10 karakter)<input name="password" type="password" minlength="10" required autocomplete="new-password" class="mt-2 h-11 w-full rounded-lg border border-ink/15 px-4 font-normal outline-none transition-colors focus:border-brand"></label>
     <button class="mt-6 h-11 w-full rounded-lg bg-brand font-medium text-white transition-colors hover:bg-brand-700">Buat akun</button>
-    <p class="mt-4 text-xs text-ink-3">Dengan mendaftar, akun dibuat sebagai pasien. Verifikasi email dan penautan identitas diperlukan sebelum akses rekam medis.</p>
+    <p class="mt-4 text-xs text-ink-3">Dengan mendaftar, akun dibuat sebagai pasien dan langsung dapat dipakai.</p>
     <p class="mt-5 text-center text-sm text-ink-3">Sudah punya akun? <a class="font-medium text-brand hover:underline" href="{{ url_for('auth.login') }}">Masuk</a></p></form></div>
 {% endblock %}

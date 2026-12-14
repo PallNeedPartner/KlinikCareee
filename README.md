@@ -11,7 +11,7 @@ Starter aplikasi web responsif berbasis Flask + PostgreSQL dengan desain Teal & 
 - Dashboard ringkasan.
 - Manajemen dasar obat dan stok.
 - Portal pasien untuk melihat nomor RM dan mengajukan kunjungan.
-- Endpoint AI Assistant menggunakan OpenAI API.
+- Endpoint AI Assistant menggunakan Google Gemini API.
 - CSRF protection, session cookie flags, dan pembatasan akses role dasar.
 - Layout responsif untuk desktop, tablet, dan smartphone.
 
@@ -49,7 +49,7 @@ Buat database PostgreSQL:
 CREATE DATABASE klinikcare;
 ```
 
-Edit `.env` dan sesuaikan `DATABASE_URL`, `SECRET_KEY`, serta `OPENAI_API_KEY`.
+Edit `.env` dan sesuaikan `DATABASE_URL`, `SECRET_KEY`, serta `GEMINI_API_KEY` (dan opsional `GEMINI_MODEL`).
 Jangan pernah memasukkan API key ke JavaScript atau mengunggah file `.env` ke GitHub.
 
 Jalankan:
@@ -88,15 +88,15 @@ Tombol dan alur OAuth belum diaktifkan karena memerlukan konfigurasi aplikasi de
 
 ## Catatan AI
 
-AI route `/ai/chat` hanya tersedia bagi pengguna yang sudah login. Masukkan `OPENAI_API_KEY` di backend `.env`. AI dibuat untuk informasi umum dan edukasi, bukan diagnosis atau resep. Tambahkan rate limiting, logging yang meminimalkan data, dan kebijakan retensi sebelum production.
+AI route `/ai/chat` hanya tersedia bagi pengguna yang sudah login. Masukkan `GEMINI_API_KEY` di backend `.env`. AI dibuat untuk informasi umum dan edukasi, bukan diagnosis atau resep. Pemakaian dibatasi 20 pesan per pengguna per jam. Tambahkan logging yang meminimalkan data dan kebijakan retensi sebelum production.
 
 ## Penting sebelum digunakan klinik sungguhan
 
 Ini adalah fondasi implementasi awal, bukan sistem rekam medis siap produksi. Sebelum menangani pasien nyata, wajib lengkapi:
-- Verifikasi email dan reset password.
+- Verifikasi email (belum diperiksa saat login) dan reset password.
 - OAuth yang benar-benar tervalidasi.
 - Migrasi database (Alembic/Flask-Migrate), backup dan restore.
-- MFA untuk staf, rate limiting, lockout, audit log yang tidak mudah diubah.
+- MFA untuk staf dan audit log yang tidak mudah diubah. (Lockout login 5 kali salah dan kuota AI sudah tersedia.)
 - Otorisasi granular per pasien/kunjungan, bukan hanya role.
 - Enkripsi data sensitif, HTTPS, manajemen secret, dan pengujian keamanan.
 - Persetujuan pasien, kebijakan privasi, retensi dan akses rekam medis.
@@ -104,3 +104,8 @@ Ini adalah fondasi implementasi awal, bukan sistem rekam medis siap produksi. Se
 - Kepatuhan terhadap peraturan perlindungan data pribadi, rekam medis, dan ketentuan fasilitas pelayanan kesehatan Indonesia.
 
 Jangan gunakan data pasien asli pada tahap pengembangan. Gunakan data dummy.
+
+
+## Akun demo
+
+Akun demo tidak lagi memakai password tetap di kode. Untuk membuatnya di server, atur `SEED_DEMO_USERS=true` dan `DEMO_PASSWORD` (minimal 10 karakter). Secara lokal jalankan `python seed_users.py`. Akun demo lama yang masih memakai password lemah otomatis diganti ke `DEMO_PASSWORD`, atau dinonaktifkan bila `DEMO_PASSWORD` belum diatur.

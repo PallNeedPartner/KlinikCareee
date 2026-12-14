@@ -12,6 +12,8 @@ from flask import (
     session
 )
 
+from datetime import datetime, timedelta
+
 from flask_login import (
     login_user,
     logout_user,
@@ -23,6 +25,9 @@ from app import db
 from app.models import User, Role, PatientProfile
 
 auth_bp = Blueprint("auth", __name__)
+
+MAX_FAILED_LOGINS = 5   # percobaan salah berturut-turut
+LOCK_MINUTES = 15       # lama akun dikunci
 
 # ------------------------------------------------------------------
 # LOGIN
@@ -45,6 +50,15 @@ def login():
         # Periksa apakah akun ditemukan
         if user:
 
+            # Pembatasan percobaan login (BUG-02)
+            if user.locked_until and user.locked_until > datetime.utcnow():
+                minutes = int((user.locked_until - datetime.utcnow()).total_seconds() // 60) + 1
+                flash(
+                    f"Terlalu banyak percobaan masuk. Coba lagi dalam {minutes} menit.",
+                    "error"
+                )
+                return render_template("auth/login.html")
+
             # Periksa status akun
             if not user.is_active:
 
@@ -56,6 +70,10 @@ def login():
 
             # Periksa password
             elif user.check_password(password):
+
+                user.failed_logins = 0
+                user.locked_until = None
+                db.session.commit()
 
                 login_user(user)
 
@@ -73,6 +91,12 @@ def login():
                 return redirect(url_for("main.dashboard"))
 
             else:
+
+                user.failed_logins = (user.failed_logins or 0) + 1
+                if user.failed_logins >= MAX_FAILED_LOGINS:
+                    user.locked_until = datetime.utcnow() + timedelta(minutes=LOCK_MINUTES)
+                    user.failed_logins = 0
+                db.session.commit()
 
                 flash(
                     "Email atau password tidak sesuai.",
@@ -175,8 +199,7 @@ def signup():
                 login_user(user)
 
                 flash(
-                    "Akun berhasil dibuat. Lengkapi verifikasi email "
-                    "sebelum mengakses layanan sensitif.",
+                    "Akun berhasil dibuat. Selamat datang di KlinikCare.",
                     "success"
                 )
 
