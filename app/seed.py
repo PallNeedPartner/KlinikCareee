@@ -301,7 +301,7 @@ _LEGACY_DEMO = {"admin@klinik.com": "admin123", "dokter@klinik.com": "dokter123"
 
 def _demo_password():
     import os
-    pw = os.getenv("DEMO_PASSWORD", "")
+    pw = os.getenv("DEMO_PASSWORD", "").strip()
     return pw if len(pw) >= 10 else None
 
 
@@ -325,28 +325,35 @@ def secure_legacy_demo_accounts():
 
 
 def seed_demo_users():
-    """Buat akun demo (admin/dokter/pasien) bila belum ada. Hanya jika SEED_DEMO_USERS=true
-    dan DEMO_PASSWORD (minimal 10 karakter) diatur. Tidak mengubah password akun yang sudah ada."""
+    """Pastikan akun demo (admin/dokter/pasien) ada, aktif, dan memakai DEMO_PASSWORD.
+    Hanya berjalan bila SEED_DEMO_USERS=true dan DEMO_PASSWORD (minimal 10 karakter) diatur.
+    Hanya menyentuh tiga email demo; akun lain tidak diubah."""
     import secrets
     from app.models import User, PatientProfile, DoctorProfile
     pw = _demo_password()
     if not pw:
-        return  # tanpa DEMO_PASSWORD yang kuat, akun demo tidak dibuat
+        return  # tanpa DEMO_PASSWORD yang kuat, akun demo tidak dibuat/dipulihkan
     demo = [
         ("Administrator", "admin@klinik.com", "admin"),
         ("dr. Budi Santoso", "dokter@klinik.com", "dokter"),
         ("Siti Pasien", "pasien@klinik.com", "pasien"),
     ]
     for name, email, role_name in demo:
-        if User.query.filter_by(email=email).first():
-            continue
-        user = User(name=name, email=email, email_verified=True)
-        user.set_password(pw)
-        user.roles.append(Role.query.filter_by(name=role_name).first())
-        db.session.add(user)
+        user = User.query.filter_by(email=email).first()
+        if user is None:
+            user = User(name=name, email=email, email_verified=True)
+            db.session.add(user)
+            user.set_password(pw)
+        elif not user.check_password(pw):
+            user.set_password(pw)
+        user.is_active = True
+        user.failed_logins, user.locked_until = 0, None
+        role = Role.query.filter_by(name=role_name).first()
+        if role not in user.roles:
+            user.roles.append(role)
         db.session.flush()
-        if role_name == "dokter":
+        if role_name == "dokter" and user.doctor_profile is None:
             db.session.add(DoctorProfile(user_id=user.id, specialization="Dokter Umum", license_number="STR-0001"))
-        if role_name == "pasien":
+        if role_name == "pasien" and user.patient_profile is None:
             db.session.add(PatientProfile(user_id=user.id, medical_record_no="KC-" + secrets.token_hex(4).upper()))
     db.session.commit()
