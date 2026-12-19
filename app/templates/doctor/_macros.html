@@ -54,8 +54,10 @@
     <div class="flex min-w-0 items-center gap-3">
       <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-navy text-sm font-extrabold text-white">{{ qno(a) }}</span>
       <div class="min-w-0">
-        <a href="{{ url_for('doctor.patient_detail', patient_id=a.patient_id) }}" class="block truncate font-bold text-navy hover:text-teal">{{ a.patient.user.name }}</a>
-        <p class="text-xs text-slate-500">RM {{ a.patient.medical_record_no }} • {{ a.appointment_at.strftime('%d %b %Y, %H:%M') }}{% if not a.doctor_id %} • <span class="font-semibold text-amber-600">Belum ada dokter</span>{% endif %}</p>
+        {# Keluhan yang belum punya dokter: identitas pasien disamarkan sampai diterima #}
+        {% if not a.doctor_id %}<span class="block truncate font-bold text-navy" title="Identitas terbuka setelah keluhan diterima">{{ a.patient.user.name|mask_name }}</span>
+        {% else %}<a href="{{ url_for('doctor.patient_detail', patient_id=a.patient_id) }}" class="block truncate font-bold text-navy hover:text-teal">{{ a.patient.user.name }}</a>{% endif %}
+        <p class="text-xs text-slate-500">RM {{ a.patient.medical_record_no|mask_rm if not a.doctor_id else a.patient.medical_record_no }} • {{ a.appointment_at.strftime('%d %b %Y, %H:%M') }}{% if not a.doctor_id %} • <span class="font-semibold text-amber-600">Belum ada dokter</span>{% endif %}</p>
       </div>
     </div>
     {{ chip(a.status) }}

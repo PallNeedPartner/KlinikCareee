@@ -13,6 +13,13 @@ Revisi terhadap Ringkasan Evaluasi (audit 19 Desember 2026, HEAD 99d90ce). Bukti
 | Hygiene arsip (env, cache, DB lokal, secret) | `.gitignore`/`.vercelignore` diperketat; paket rilis bersih dibuat | `.gitignore`, `.vercelignore` | Isi zip rilis |
 | Dokumen tidak sinkron | README: bagian Pengujian dan Konfigurasi production | `README.md`, `.env.example` | - |
 
+## Penyempitan privasi antrean (keputusan Naufal, 19 Des 2026)
+
+Keluhan yang belum punya dokter tetap terlihat di antrean semua dokter (triase), tetapi identitas pasien disamarkan sampai dokter
+menerimanya: nama jadi inisial ("S. P."), No. RM disamarkan, tanggal lahir dan telepon disembunyikan (umur tetap tampil), tautan riwayat
+dihilangkan, dan pencarian nama/No. RM tidak menjangkau keluhan unassigned. Setelah diterima, identitas penuh terbuka. Tes: `tests/test_privasi_antrean.py` (4 dari 6 tes gagal di perilaku lama).
+Catatan: isi keluhan ditulis bebas oleh pasien dan tidak disamarkan.
+
 ## Temuan tambahan (di luar laporan audit)
 
 1. **Halaman konsultasi ikut membocorkan riwayat.** `consult()` memuat 10 rekam medis terakhir pasien tanpa batas dokter pembuat, sehingga F1 juga terjadi di halaman ini. Sudah ditutup dengan perbaikan yang sama.

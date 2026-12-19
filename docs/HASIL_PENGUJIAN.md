@@ -6,12 +6,15 @@ Tanggal eksekusi: 19 Desember 2026 · Lingkungan: Python 3.12, Flask 3.1, SQLAlc
 
 | Suite | Perintah | Hasil |
 |---|---|---|
-| Test suite resmi (SQLite sementara) | `python -m pytest` | **45 lulus**, 0 gagal (5 uji PostgreSQL dilewati tanpa `TEST_DATABASE_URL`) |
+| Test suite resmi (SQLite sementara) | `python -m pytest` | **54 lulus**, 0 gagal (5 uji PostgreSQL dilewati tanpa `TEST_DATABASE_URL`) |
 | Uji concurrency + skema PostgreSQL 16 | `TEST_DATABASE_URL=... python -m pytest tests/test_postgres_concurrency.py` | **5 lulus** (diulang 5x, stabil) |
 | Backup/restore PostgreSQL | `scripts/backup_restore_check.sh` | **PASS** — 12 tabel identik setelah `pg_dump` -> `pg_restore` |
 
 Bukti regression F1: `tests/test_f1_otorisasi_riwayat.py` dijalankan terhadap kode **sebelum** perbaikan -> 3 tes gagal
 (dokter lain menerima HTTP 200 dan melihat diagnosis dokter pertama); terhadap kode **sesudah** perbaikan -> semua lulus.
+
+> Pembaruan: setelah revisi `next`-login dan privasi antrean, suite SQLite menjadi 54 lulus (tambahan `test_login_redirect.py` dan
+> `test_privasi_antrean.py`). Daftar rinci terbaru: `python -m pytest -v -o addopts=""`.
 
 ## Daftar pengujian (SQLite)
 

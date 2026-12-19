@@ -111,7 +111,8 @@ def create_app():
         icon=ui.icon, med_art=ui.art, chip=ui.chip, spark=ui.spark, safe_color=ui.safe_color,
         role_labels=ui.ROLE_LABELS, payment_methods=services.PAYMENT_METHODS,
     )
-    app.jinja_env.filters.update(rupiah=ui.rupiah, tanggal=ui.tanggal, wib=ui.wib)
+    app.jinja_env.filters.update(rupiah=ui.rupiah, tanggal=ui.tanggal, wib=ui.wib,
+                                 mask_name=ui.mask_name, mask_rm=ui.mask_rm, umur=ui.umur)
 
     @login_manager.user_loader
     def load_user(user_id):

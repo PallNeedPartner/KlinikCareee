@@ -158,3 +158,26 @@ ROLE_LABELS = {
     "admin": "Admin Klinik", "dokter": "Dokter", "perawat": "Perawat / Farmasi",
     "resepsionis": "Resepsionis", "kasir": "Kasir", "pasien": "Pasien",
 }
+
+
+def mask_name(name):
+    """Samarkan nama untuk keluhan yang belum diterima dokter: 'Siti Pasien' -> 'S. P.'"""
+    parts = [w for w in (name or "").split() if w]
+    return " ".join(w[0].upper() + "." for w in parts) or "-"
+
+
+def mask_rm(rm):
+    """Samarkan No. RM: 'KC-E53C755A' -> 'KC-******5A' (hanya awalan dan 2 karakter terakhir)."""
+    rm = rm or ""
+    if len(rm) <= 5:
+        return "*" * len(rm)
+    return rm[:3] + "*" * (len(rm) - 5) + rm[-2:]
+
+
+def umur(birth_date):
+    """Umur dalam tahun (None bila tanggal lahir tidak ada)."""
+    if not birth_date:
+        return None
+    from datetime import date
+    t = date.today()
+    return t.year - birth_date.year - ((t.month, t.day) < (birth_date.month, birth_date.day))

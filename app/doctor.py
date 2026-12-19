@@ -6,7 +6,7 @@ antrean yang ingin berkonsultasi, keluhan pasien, dan riwayat pasien.
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import current_user
-from sqlalchemy import or_, func
+from sqlalchemy import or_, and_, func
 from app import db
 from app.models import Appointment, PatientProfile, MedicalRecord, User
 from app.services import APPT_ACTIVE, APPT_TRANSITIONS
@@ -132,8 +132,12 @@ def complaints():
         query = query.filter(Appointment.status.in_(statuses))
     if q:
         like = f"%{q}%"
-        query = query.filter(or_(User.name.ilike(like), Appointment.complaint.ilike(like),
-                                 PatientProfile.medical_record_no.ilike(like)))
+        # Nama/No. RM hanya dicari pada keluhan yang SUDAH ditugaskan ke dokter ini; keluhan unassigned
+        # hanya bisa dicari lewat isi keluhan (agar pencarian tidak membuka identitas pasien yang disamarkan).
+        query = query.filter(or_(
+            Appointment.complaint.ilike(like),
+            and_(Appointment.doctor_id == me.id,
+                 or_(User.name.ilike(like), PatientProfile.medical_record_no.ilike(like)))))
     items = query.order_by(Appointment.created_at.desc()).limit(100).all()
     return render_template("doctor/complaints.html", items=items, tabs=KELUHAN_TABS, tab=tab, q=q,
                            counts=counts, qno=_qno)

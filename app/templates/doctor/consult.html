@@ -40,14 +40,23 @@
 
   <aside class="space-y-6">
     <section class="rounded-3xl border border-slate-100 bg-white p-6 soft-shadow">
+      {% set masked = not a.doctor_id %}
       <div class="flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-full bg-teal/15 text-lg font-bold text-teal">{{ a.patient.user.name[:1] }}</span>
-        <div class="min-w-0"><p class="truncate font-bold text-navy">{{ a.patient.user.name }}</p><p class="text-xs text-slate-500">RM {{ a.patient.medical_record_no }}</p></div></div>
+        <div class="min-w-0"><p class="truncate font-bold text-navy">{{ a.patient.user.name|mask_name if masked else a.patient.user.name }}</p><p class="text-xs text-slate-500">RM {{ a.patient.medical_record_no|mask_rm if masked else a.patient.medical_record_no }}</p></div></div>
       <dl class="mt-4 space-y-2 text-sm">
         <div class="flex justify-between gap-3"><dt class="text-slate-500">Jenis kelamin</dt><dd class="font-semibold text-navy">{{ a.patient.gender or '-' }}</dd></div>
+        {% if masked %}
+        <div class="flex justify-between gap-3"><dt class="text-slate-500">Umur</dt><dd class="font-semibold text-navy">{{ (a.patient.birth_date|umur ~ ' tahun') if a.patient.birth_date else '-' }}</dd></div>
+        {% else %}
         <div class="flex justify-between gap-3"><dt class="text-slate-500">Tgl lahir</dt><dd class="font-semibold text-navy">{{ a.patient.birth_date.strftime('%d %b %Y') if a.patient.birth_date else '-' }}</dd></div>
         <div class="flex justify-between gap-3"><dt class="text-slate-500">Telepon</dt><dd class="font-semibold text-navy">{{ a.patient.phone or '-' }}</dd></div>
+        {% endif %}
       </dl>
+      {% if masked %}
+      <p class="mt-4 rounded-2xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">Identitas lengkap dan riwayat pasien terbuka setelah Anda menerima keluhan ini.</p>
+      {% else %}
       <a href="{{ url_for('doctor.patient_detail', patient_id=a.patient_id) }}" class="mt-4 block rounded-full border border-slate-200 py-2.5 text-center text-sm font-bold text-navy hover:bg-slate-50">Lihat riwayat lengkap →</a>
+      {% endif %}
     </section>
 
     <section class="rounded-3xl border border-slate-100 bg-white p-6 soft-shadow">
