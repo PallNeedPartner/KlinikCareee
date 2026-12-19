@@ -34,12 +34,34 @@ def _me():
 
 
 def _visible(query, me):
-    """Dokter melihat keluhan yang ditujukan kepadanya + yang belum ditentukan dokternya."""
+    """ANTREAN/TRIAGE: dokter melihat keluhan yang ditujukan kepadanya + yang belum ditentukan dokternya.
+
+    Izin ini HANYA untuk melihat keluhan di antrean. Izin ini TIDAK boleh dipakai untuk
+    membuka data klinis (rekam medis/riwayat pasien) -- lihat _assigned() dan _can_view_patient().
+    """
     return query.filter(or_(Appointment.doctor_id == me.id, Appointment.doctor_id.is_(None)))
 
 
-def _get_appt(appt_id, me):
-    a = db.session.get(Appointment, appt_id)
+def _assigned(query, me):
+    """DATA KLINIS: hanya appointment yang benar-benar ditugaskan ke dokter ini (doctor_id == dokter)."""
+    return query.filter(Appointment.doctor_id == me.id)
+
+
+def _can_view_patient(me, patient_id):
+    """Dokter boleh membuka data klinis pasien hanya bila ia pernah/sedang ditugaskan menangani pasien itu
+    (appointment dengan doctor_id = dirinya) atau pernah membuat rekam medis pasien tersebut.
+    Appointment yang belum punya dokter (doctor_id NULL) TIDAK memberi hak akses."""
+    has_appt = db.session.query(Appointment.id).filter(
+        Appointment.patient_id == patient_id, Appointment.doctor_id == me.id).first()
+    if has_appt:
+        return True
+    has_rec = db.session.query(MedicalRecord.id).filter(
+        MedicalRecord.patient_id == patient_id, MedicalRecord.doctor_id == me.id).first()
+    return has_rec is not None
+
+
+def _get_appt(appt_id, me, lock=False):
+    a = db.session.get(Appointment, appt_id, with_for_update=lock)
     if a is None or (a.doctor_id not in (None, me.id)):
         abort(404)
     return a
@@ -123,9 +145,11 @@ def complaints():
 def consult(appt_id):
     me = _me()
     a = _get_appt(appt_id, me)
-    records = (MedicalRecord.query.filter_by(patient_id=a.patient_id)
+    # Hanya rekam medis & kunjungan lain yang DITANGANI dokter ini (bukan seluruh riwayat pasien).
+    records = (MedicalRecord.query.filter_by(patient_id=a.patient_id, doctor_id=me.id)
                .order_by(MedicalRecord.created_at.desc()).limit(10).all())
-    others = (Appointment.query.filter(Appointment.patient_id == a.patient_id, Appointment.id != a.id)
+    others = (_assigned(Appointment.query, me)
+              .filter(Appointment.patient_id == a.patient_id, Appointment.id != a.id)
               .order_by(Appointment.appointment_at.desc()).limit(10).all())
     return render_template("doctor/consult.html", a=a, records=records, others=others, qno=_qno,
                            next_steps=APPT_TRANSITIONS.get(a.status, []))
@@ -136,7 +160,7 @@ def consult(appt_id):
 def consult_action(appt_id):
     """Ubah status keluhan: terima/panggil, mulai periksa, selesai (+ rekam medis), atau tolak."""
     me = _me()
-    a = _get_appt(appt_id, me)
+    a = _get_appt(appt_id, me, lock=True)   # kunci baris: dua dokter tidak bisa mengklaim keluhan yang sama
     target = request.form.get("to", "")
     back = request.form.get("back") or ""
     if not back.startswith("/") or back.startswith("//"):
@@ -182,8 +206,9 @@ def consult_action(appt_id):
 def patients():
     me = _me()
     q = request.args.get("q", "").strip()
-    # Pasien yang pernah berinteraksi dengan dokter ini (keluhan / rekam medis) atau keluhan belum ditentukan
-    appt_ids = [r[0] for r in _visible(db.session.query(Appointment.patient_id), me).distinct()]
+    # Pasien yang ditugaskan ke dokter ini atau pernah dibuatkan rekam medis olehnya.
+    # Keluhan unassigned TIDAK membuat pasien masuk daftar ini.
+    appt_ids = [r[0] for r in _assigned(db.session.query(Appointment.patient_id), me).distinct()]
     rec_ids = [r[0] for r in db.session.query(MedicalRecord.patient_id).filter(MedicalRecord.doctor_id == me.id).distinct()]
     ids = set(appt_ids) | set(rec_ids)
     query = PatientProfile.query.join(User, PatientProfile.user_id == User.id)
@@ -198,8 +223,10 @@ def patients():
 
     meta = {}
     for p in items:
-        last = (Appointment.query.filter_by(patient_id=p.id).order_by(Appointment.appointment_at.desc()).first())
-        meta[p.id] = {"last": last, "records": MedicalRecord.query.filter_by(patient_id=p.id).count()}
+        last = (_assigned(Appointment.query, me).filter(Appointment.patient_id == p.id)
+                .order_by(Appointment.appointment_at.desc()).first())
+        meta[p.id] = {"last": last,
+                      "records": MedicalRecord.query.filter_by(patient_id=p.id, doctor_id=me.id).count()}
     return render_template("doctor/patients.html", items=items, q=q, meta=meta)
 
 
@@ -210,13 +237,14 @@ def patient_detail(patient_id):
     p = db.session.get(PatientProfile, patient_id)
     if p is None:
         abort(404)
-    # Otorisasi per pasien: harus pernah/sedang terkait dengan dokter ini
-    related = (_visible(Appointment.query, me).filter(Appointment.patient_id == p.id).count()
-               or MedicalRecord.query.filter_by(patient_id=p.id, doctor_id=me.id).count())
-    if not related:
+    # Otorisasi per pasien: harus benar-benar ditugaskan / pernah membuat rekam medis (BUKAN sekadar keluhan unassigned)
+    if not _can_view_patient(me, p.id):
         abort(403)
-    records = MedicalRecord.query.filter_by(patient_id=p.id).order_by(MedicalRecord.created_at.desc()).all()
-    appts = Appointment.query.filter_by(patient_id=p.id).order_by(Appointment.appointment_at.desc()).all()
+    # Batasi query: hanya rekam medis & keluhan yang ditangani dokter ini
+    records = (MedicalRecord.query.filter_by(patient_id=p.id, doctor_id=me.id)
+               .order_by(MedicalRecord.created_at.desc()).all())
+    appts = (_assigned(Appointment.query, me).filter(Appointment.patient_id == p.id)
+             .order_by(Appointment.appointment_at.desc()).all())
     age = None
     if p.birth_date:
         t = wib(datetime.utcnow()).date()
