@@ -6,3 +6,10 @@ __pycache__/
 instance/
 .pytest_cache/
 .vercel
+*.db
+*.sqlite3
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.dump

@@ -1,4 +1,6 @@
 import os
+import secrets
+import logging
 from flask import Flask, session
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
@@ -7,16 +9,50 @@ from dotenv import load_dotenv
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 load_dotenv()
+log = logging.getLogger(__name__)
 db = SQLAlchemy()
 login_manager = LoginManager()
 csrf = CSRFProtect()
 
+# Nilai SECRET_KEY contoh/lemah yang tidak boleh dipakai.
+WEAK_SECRETS = {"", "change-this-secret", "ganti-dengan-string-acak-panjang", "secret", "changeme"}
+DEV_DATABASE_URL = "postgresql+psycopg://postgres:postgres@localhost:5432/klinikcare"
+
+
+def _is_production():
+    """Production = berjalan di Vercel atau APP_ENV=production."""
+    return bool(os.getenv("VERCEL")) or os.getenv("APP_ENV", "").strip().lower() == "production"
+
+
+def _resolve_secret_key(production):
+    """Tidak ada fallback secret yang tertanam di kode.
+
+    - Production: SECRET_KEY wajib diatur, kuat (>= 32 karakter), dan bukan nilai contoh. Jika tidak, aplikasi menolak start.
+    - Lokal/dev: bila kosong, dibuat acak per proses (sesi hilang saat restart) beserta peringatan.
+    """
+    key = os.getenv("SECRET_KEY", "").strip()
+    weak = key.lower() in WEAK_SECRETS or key.startswith("isi_")
+    if production:
+        if weak or len(key) < 32:
+            raise RuntimeError(
+                "SECRET_KEY wajib diatur di production (acak, minimal 32 karakter, bukan nilai contoh). "
+                "Buat dengan: python -c \"import secrets; print(secrets.token_hex(32))\"")
+        return key
+    if weak:
+        log.warning("SECRET_KEY belum diatur: memakai kunci acak sementara (hanya untuk development).")
+        return secrets.token_hex(32)
+    return key
+
+
 def create_app():
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-this-secret")
-    db_url = os.getenv(
-        "DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/klinikcare"
-    )
+    production = _is_production()
+    app.config["SECRET_KEY"] = _resolve_secret_key(production)
+    db_url = os.getenv("DATABASE_URL", "").strip()
+    if not db_url:
+        if production:
+            raise RuntimeError("DATABASE_URL wajib diatur di production.")
+        db_url = DEV_DATABASE_URL
     # Neon/Supabase/Vercel memberi "postgres://" atau "postgresql://"; SQLAlchemy + psycopg3 butuh "postgresql+psycopg://"
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql+psycopg://", 1)

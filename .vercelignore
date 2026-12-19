@@ -5,3 +5,10 @@ __pycache__
 .git
 docker-compose.yml
 README.md
+tests
+scripts
+docs
+instance
+.pytest_cache
+pytest.ini
+requirements-dev.txt
