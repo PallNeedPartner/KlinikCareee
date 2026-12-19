@@ -82,6 +82,35 @@ db.session.commit()
 
 Keluar dari shell, lalu login menggunakan akun tersebut. Segera ganti email/password contoh dengan kredensial yang aman.
 
+## Pengujian
+
+Test suite resmi memakai `pytest` (SQLite sementara + data sintetis, tanpa jaringan/AI sungguhan).
+
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Uji concurrency dan skema PostgreSQL (dilewati otomatis bila variabel tidak diatur):
+
+```powershell
+docker compose up -d db
+docker exec klinikcare-db psql -U postgres -c "CREATE DATABASE klinikcare_test;"
+$env:TEST_DATABASE_URL = "postgresql+psycopg://postgres:postgres@localhost:5432/klinikcare_test"
+python -m pytest tests/test_postgres_concurrency.py
+```
+
+Verifikasi backup/restore PostgreSQL: `scripts/backup_restore_check.sh` (bash; butuh `pg_dump`/`pg_restore`).
+Hasil pengujian dan pemetaan ke temuan audit ada di `docs/HASIL_PENGUJIAN.md`.
+
+## Konfigurasi production
+
+- Set `APP_ENV=production` (otomatis aktif di Vercel). Pada mode ini aplikasi **menolak start** bila `SECRET_KEY`
+  kosong, lemah, atau kurang dari 32 karakter, atau bila `DATABASE_URL` tidak diatur. Tidak ada secret bawaan di kode.
+- Buat secret: `python -c "import secrets; print(secrets.token_hex(32))"`.
+- `python run.py` berjalan tanpa debug; aktifkan lokal dengan `FLASK_DEBUG=1`.
+- Jangan mengirim `.env`, `.venv`, `instance/`, atau cache saat mengumpulkan/menyebarkan proyek (lihat `.gitignore`).
+
 ## Catatan OAuth Google, Apple, Facebook
 
 Tombol dan alur OAuth belum diaktifkan karena memerlukan konfigurasi aplikasi developer masing-masing provider, callback URL HTTPS, validasi state/nonce, serta kebijakan penautan akun. Jangan menganggap kolom kredensial `.env.example` sudah membuat OAuth berfungsi. Implementasikan dengan Authlib atau SDK resmi sebelum production.
@@ -97,7 +126,7 @@ Ini adalah fondasi implementasi awal, bukan sistem rekam medis siap produksi. Se
 - OAuth yang benar-benar tervalidasi.
 - Migrasi database (Alembic/Flask-Migrate), backup dan restore.
 - MFA untuk staf dan audit log yang tidak mudah diubah. (Lockout login 5 kali salah dan kuota AI sudah tersedia.)
-- Otorisasi granular per pasien/kunjungan, bukan hanya role.
+- Tinjauan otorisasi granular lanjutan (per pasien/kunjungan sudah diterapkan untuk area dokter; lihat `docs/CATATAN_REVISI.md`).
 - Enkripsi data sensitif, HTTPS, manajemen secret, dan pengujian keamanan.
 - Persetujuan pasien, kebijakan privasi, retensi dan akses rekam medis.
 - Alur klinis yang ditinjau tenaga kesehatan, validasi resep, stok, tagihan, dan rekonsiliasi.
