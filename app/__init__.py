@@ -1,7 +1,7 @@
 import os
 import secrets
 import logging
-from flask import Flask, session
+from flask import Flask, session, flash, redirect, request, url_for
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, current_user
 from flask_wtf.csrf import CSRFProtect
@@ -78,6 +78,15 @@ def create_app():
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Silakan masuk untuk melanjutkan."
+
+    @login_manager.unauthorized_handler
+    def _unauthorized():
+        """Belum login. `next` hanya disertakan untuk GET: setelah login, pengguna dikembalikan ke halaman yang bisa
+        dibuka lewat GET. Untuk POST (mis. kirim keluhan) `next` ke rute khusus-POST akan berujung 405 Method Not Allowed."""
+        flash(login_manager.login_message, "info")
+        if request.method == "GET":
+            return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
+        return redirect(url_for("auth.login"))
     csrf.init_app(app)
 
     from app.models import User
