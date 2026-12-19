@@ -109,13 +109,20 @@ def new_order_expiry():
 
 
 def cancel_order(order):
-    """Batalkan pesanan dan kembalikan stok (belum commit)."""
-    if order.status in ("Selesai", "Dibatalkan"):
+    """Batalkan pesanan dan kembalikan stok (belum commit).
+
+    Baris pesanan dikunci + dimuat ulang agar pembatalan ganda (klik dua kali / bersamaan dengan kedaluwarsa)
+    tidak mengembalikan stok dua kali; stok dikembalikan lewat UPDATE atomik di database.
+    """
+    locked = (db.session.query(Order).filter(Order.id == order.id)
+              .with_for_update().populate_existing().one())
+    if locked.status in ("Selesai", "Dibatalkan"):
         return False
-    for item in order.items:
-        if item.medicine is not None:
-            item.medicine.stock += item.quantity
-    order.status = "Dibatalkan"
+    for item in locked.items:
+        if item.medicine_id is not None:
+            (Medicine.query.filter(Medicine.id == item.medicine_id)
+             .update({Medicine.stock: Medicine.stock + item.quantity}, synchronize_session=False))
+    locked.status = "Dibatalkan"
     return True
 
 

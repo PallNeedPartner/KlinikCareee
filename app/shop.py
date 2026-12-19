@@ -148,7 +148,10 @@ def checkout():
         else:
             # Kunci baris obat agar stok tidak minus saat checkout bersamaan.
             ids = [l["m"].id for l in lines]
-            locked = {m.id: m for m in Medicine.query.filter(Medicine.id.in_(ids)).with_for_update().all()}
+            # populate_existing(): paksa muat ulang stok TERBARU setelah lock didapat. Tanpa ini, objek Medicine yang
+            # sudah ada di identity map (dimuat cart_lines) membawa stok lama -> dua pembeli bisa lolos untuk 1 stok terakhir.
+            locked = {m.id: m for m in (Medicine.query.filter(Medicine.id.in_(ids))
+                                        .order_by(Medicine.id).with_for_update().populate_existing().all())}
             for l in lines:
                 m = locked[l["m"].id]
                 if not m.purchasable or m.stock < l["qty"]:
